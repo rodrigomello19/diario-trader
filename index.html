@@ -2251,6 +2251,7 @@ textarea { resize: vertical; min-height: 80px; }
 @media (min-width: 1024px) {
   #comentarioPreTrade,
   #intencaoDoDia,
+  #observacoesPreTrade,
   #comentarioGeral,
   #analiseMercadoGeral {
     font-family: var(--font);
@@ -3569,51 +3570,15 @@ body.modal-open { overflow: hidden; }
             </div>
 
             <div class="card">
-              <h2>Mapa do dia</h2>
-              <p class="card-hint">Preencha antes da abertura. Viés e regiões alimentam o Contexto dos trades.</p>
-              <div class="mapa-row">
-                <label>Viés do dia</label>
-                <div class="mapa-vies-group" id="mapaVies">
-                  <button type="button" class="mapa-vies-btn" data-vies="comprador">Comprador</button>
-                  <button type="button" class="mapa-vies-btn" data-vies="vendedor">Vendedor</button>
-                  <button type="button" class="mapa-vies-btn" data-vies="indefinido">Indefinido</button>
-                </div>
-              </div>
-              <div class="mapa-row">
-                <label>Volatilidade</label>
-                <div class="option-group" id="mapaVolatilidade">
-                  <button type="button" class="option-btn" data-vol="Baixa">Baixa</button>
-                  <button type="button" class="option-btn" data-vol="Normal">Normal</button>
-                  <button type="button" class="option-btn" data-vol="Alta">Alta</button>
-                </div>
-              </div>
-              <div class="field">
-                <label for="mapaRegioes">Regiões-chave (3 a 5)</label>
-                <textarea id="mapaRegioes" rows="3" placeholder="Ex.: 25.120 máx de ontem · 25.040 linha forte · 24.980 região H1 · VWAP"></textarea>
-              </div>
-              <div class="mapa-regra">
-                <b>Comprador:</b> acima da VWAP + topos e fundos ascendentes · <b>Vendedor:</b> abaixo da VWAP + topos e fundos descendentes · <b>Indefinido:</b> critérios divergem ou preço colado na VWAP.<br>
-                <b>Requisitos:</b> estratégia definida + espaço até o alvo. <b>Motivos:</b> Setup (estratégia) · Contexto (onde/para onde) · Fluxo (força).<br>
-                <b>Descredencia a entrada:</b> mercado esticado a favor da tendência · barra pequena sem força · doji sem contexto · cauda grande na ponta. Se entrar assim, registre como falha.
-              </div>
-            </div>
-
-            <div class="card">
-              <h2>Plano de Trader</h2>
-              <p class="card-hint">Estratégias liberadas no micro ciclo atual</p>
-              <div class="chip-group chip-group-multi" id="estrategias"></div>
-            </div>
-
-            <div class="card">
-              <h2>Rotina e preparação pré-trade</h2>
-              <textarea id="comentarioPreTrade" rows="5"
-                placeholder="Ex.: análise do gráfico, leitura de contexto, revisão do plano, alongamento, meditação..."></textarea>
-            </div>
-
-            <div class="card">
               <h2>Intenção do dia</h2>
               <textarea id="intencaoDoDia" rows="3"
                 placeholder="Ex.: Defender. Buscar Trade A. Ter paciência."></textarea>
+            </div>
+
+            <div class="card">
+              <h2>Observações</h2>
+              <textarea id="observacoesPreTrade" rows="4"
+                placeholder="Contexto do dia, agenda, regiões, lembretes..."></textarea>
             </div>
           </section>
 
@@ -4070,7 +4035,7 @@ const DIARIO_META_PAYLOAD_FIELDS = [
   'diaFechado', 'diaFechadoMotivo', 'feriado', 'feriadoMotivo',
   'prontidao', 'scoreProntidao', 'statusOperacao', 'planoEstrategias', 'trades',
   'graficoThumb', 'hasGrafico',
-  'comentarioPreTrade', 'intencaoDoDia', 'comentarioGeral', 'maestria', 'analiseMercado',
+  'comentarioPreTrade', 'intencaoDoDia', 'observacoes', 'comentarioGeral', 'maestria', 'analiseMercado',
   'mapa', 'criadoEm', 'atualizadoEm'
 ];
 
@@ -4282,6 +4247,7 @@ function toDiarioMeta(source) {
     hasGrafico: !!(diario.hasGrafico || diario.graficoThumb || diario.graficoDia),
     comentarioPreTrade: diario.comentarioPreTrade,
     intencaoDoDia: diario.intencaoDoDia,
+    observacoes: diario.observacoes,
     comentarioGeral: diario.comentarioGeral,
     maestria: diario.maestria,
     analiseMercado: diario.analiseMercado,
@@ -4314,6 +4280,7 @@ function rowToDiarioMeta(row, chartIds) {
     hasGrafico,
     comentarioPreTrade: row.comentarioPreTrade,
     intencaoDoDia: row.intencaoDoDia,
+    observacoes: row.observacoes,
     comentarioGeral: row.comentarioGeral,
     maestria: row.maestria,
     analiseMercado: row.analiseMercado,
@@ -4940,6 +4907,7 @@ function diarioHasContent(d) {
     d.diaFechado         ||
     d.comentarioPreTrade ||
     d.intencaoDoDia ||
+    d.observacoes ||
     d.comentarioGeral    ||
     diarioHasChart(d)    ||
     (d.planoEstrategias && d.planoEstrategias.length) ||
@@ -4956,6 +4924,7 @@ function diarioHasTradingContent(d) {
   return !!(
     d.comentarioPreTrade ||
     d.intencaoDoDia ||
+    d.observacoes ||
     d.comentarioGeral ||
     diarioHasChart(d) ||
     (d.planoEstrategias && d.planoEstrategias.length) ||
@@ -5069,6 +5038,7 @@ function emptyDiario(id = todayId()) {
     graficoStretchX: 100,
     comentarioPreTrade: '',
     intencaoDoDia: '',
+    observacoes: '',
     comentarioGeral: '',
     maestria: emptyMaestria(),
     analiseMercado: emptyAnaliseMercado(),
@@ -5679,7 +5649,7 @@ function parseAnaliseMercadoFromCsv(contexto, minutosRaw, geral, tradesRaw, estr
   const dispHeaders = dispIds.flatMap((id) => [`${id}_valor`, `${id}_nota`]);
   return [
     'data', 'dia_fechado', 'dia_fechado_motivo', 'score_disposicao', 'status_operacao',
-    'plano_estrategias', 'comentario_pre_trade', 'intencao_do_dia', 'comentario_geral',
+    'plano_estrategias', 'comentario_pre_trade', 'intencao_do_dia', 'observacoes', 'comentario_geral',
     'maestria_contexto_macro', 'maestria_contexto_macro_nota',
     'maestria_micro_ciclo', 'maestria_micro_ciclo_nota',
     'maestria_analise', 'maestria_destaques',
@@ -5713,6 +5683,7 @@ function diariosToDataRows(diarios, headers = getCsvHeaders()) {
       (d.planoEstrategias || []).join('|'),
       d.comentarioPreTrade ?? '',
       d.intencaoDoDia ?? '',
+      d.observacoes ?? '',
       d.comentarioGeral ?? '',
       maestria.contextoMacro,
       maestria.contextoMacroNota,
@@ -6311,6 +6282,7 @@ function csvRowsToDiarios(parsed) {
         : [];
       diario.comentarioPreTrade = get(row, 'comentario_pre_trade') || '';
       diario.intencaoDoDia = get(row, 'intencao_do_dia') || '';
+      diario.observacoes = get(row, 'observacoes') || '';
       diario.comentarioGeral = get(row, 'comentario_geral') || '';
       diario.maestria = normalizeMaestria({
         contextoMacro: get(row, 'maestria_contexto_macro') || '',
@@ -6928,12 +6900,19 @@ async function buildDayPdf(diario) {
     if (mapaPdf.regioes.trim()) pdf.addLine(`Regiões: ${mapaPdf.regioes.trim()}`);
   }
 
-  pdf.addHeading('Plano de trader');
-  pdf.addLine((diario.planoEstrategias || []).join(', ') || '—');
+  if ((diario.planoEstrategias || []).length) {
+    pdf.addHeading('Plano de trader');
+    pdf.addLine(diario.planoEstrategias.join(', '));
+  }
 
   if (diario.intencaoDoDia?.trim()) {
     pdf.addHeading('Intenção do dia');
     pdf.addLine(diario.intencaoDoDia.trim());
+  }
+
+  if (diario.observacoes?.trim()) {
+    pdf.addHeading('Observações');
+    pdf.addLine(diario.observacoes.trim());
   }
 
   if (diario.comentarioPreTrade?.trim()) {
@@ -7623,6 +7602,7 @@ function dayHasTradingExpandableDetails(d) {
   const prontidao = normalizeProntidao(d.prontidao);
   if (getAllDisposicaoQuestions().some((q) => prontidao[q.id]?.nota?.trim())) return true;
   if (d.comentarioPreTrade?.trim()) return true;
+  if (d.observacoes?.trim()) return true;
   if (d.comentarioGeral?.trim()) return true;
   return (d.trades || []).some((t) => {
     if (!isTradeFilled(t)) return false;
@@ -8192,6 +8172,13 @@ function createDayCard(d, dateId, viewMode = 'trading') {
     }
     content.appendChild(ul);
 
+    if (d.observacoes?.trim()) {
+      const obs = document.createElement('p');
+      obs.className = 'history-day-comment';
+      obs.innerHTML = `<strong>Obs.:</strong> ${escapeHtml(d.observacoes)}`;
+      content.appendChild(obs);
+    }
+
     if (d.comentarioPreTrade) {
       const pre = document.createElement('p');
       pre.className = 'history-day-comment';
@@ -8730,6 +8717,7 @@ function renderEstrategias(selected = []) {
   const filteredSelected = selected.filter((id) => id !== 'FE');
   if (currentDiario) currentDiario.planoEstrategias = filteredSelected;
   const container = document.getElementById('estrategias');
+  if (!container) return;
   container.innerHTML = estrategias.map((s) => `
     <button type="button"
       class="chip chip-estrategia ${filteredSelected.includes(s.id) ? 'selected' : ''}"
@@ -10349,6 +10337,7 @@ function populateForm(diario) {
   loadLocalChartViewIntoDiario(currentDiario);
   if (!('comentarioPreTrade' in currentDiario)) currentDiario.comentarioPreTrade = '';
   if (!('intencaoDoDia' in currentDiario)) currentDiario.intencaoDoDia = '';
+  if (!('observacoes' in currentDiario)) currentDiario.observacoes = '';
   currentDiario.prontidao = normalizeProntidao(diario.prontidao);
   currentDiario.mapa = normalizeMapa(diario.mapa);
   renderMapa();
@@ -10363,7 +10352,7 @@ function populateForm(diario) {
   currentDiario.maestria = normalizeMaestria(diario.maestria);
   populateAnaliseMercadoForm(diario);
 
-  document.getElementById('comentarioPreTrade').value = diario.comentarioPreTrade || '';
+  document.getElementById('observacoesPreTrade').value = diario.observacoes || '';
   document.getElementById('intencaoDoDia').value = diario.intencaoDoDia || '';
   document.getElementById('comentarioGeral').value = diario.comentarioGeral || '';
   refreshIntencaoReminder();
@@ -10375,7 +10364,7 @@ function collectFormData() {
     currentDiario.diaFechadoMotivo = document.getElementById('diaFechadoMotivo')?.value || '';
   }
   normalizeDiarioFechado(currentDiario);
-  currentDiario.comentarioPreTrade = document.getElementById('comentarioPreTrade').value;
+  currentDiario.observacoes = document.getElementById('observacoesPreTrade').value;
   currentDiario.intencaoDoDia = document.getElementById('intencaoDoDia').value;
   currentDiario.comentarioGeral = document.getElementById('comentarioGeral').value;
   currentDiario.analiseMercado = {
@@ -10447,7 +10436,7 @@ function setSaveStatus(msg) {
 
   document.getElementById('btnSave').addEventListener('click', saveCurrent);
   document.getElementById('btnSaveAnalise').addEventListener('click', saveCurrent);
-  document.getElementById('comentarioPreTrade').addEventListener('input', scheduleSave);
+  document.getElementById('observacoesPreTrade').addEventListener('input', scheduleSave);
   document.getElementById('comentarioGeral').addEventListener('input', scheduleSave);
   document.getElementById('analiseMercadoGeral').addEventListener('input', scheduleSave);
 
@@ -11229,7 +11218,6 @@ function renderHistoryMotivos(diarios) {
     <div class="hm-grid">
       ${table('S · C · F presentes', [row('Aprovado (S C F + espaço)', g.aprovado), row('3/3', g.tres), row('2/3', g.dois), row('0–1/3', g.umOuMenos)])}
       ${table('Requisitos', [row('Dentro da estratégia', g.dentro), row('Fora da estratégia (FE)', g.fora), row('Com espaço até o alvo', g.comEspaco), row('Sem espaço até o alvo', g.semEspaco)])}
-      ${table('Lado × viés do dia', [row('A favor', g.favor), row('Contra', g.contra), row('Indefinido', g.indefinido)])}
       ${table('Por motivo', motivoRows)}
       ${erroRows.length ? table('Entradas descredenciadas (erro de execução)', erroRows) : ''}
     </div>
@@ -11238,7 +11226,7 @@ function renderHistoryMotivos(diarios) {
       Setup ${faltaNoLoss.Setup} · Contexto ${faltaNoLoss.Contexto} · Fluxo ${faltaNoLoss.Fluxo}
       &nbsp;|&nbsp; Trades aprovados deixados passar: <b>${passados}</b>
     </p>
-    <p class="hp-legend">Acerto = trades com pontos &gt; 0 sobre trades com pontuação. Setup conta quando a estratégia está definida e não é FE. Requisitos, lado × viés e erros de execução incluem trades sem motivos marcados.</p>
+    <p class="hp-legend">Acerto = trades com pontos &gt; 0 sobre trades com pontuação. Setup conta quando a estratégia está definida e não é FE. Requisitos e erros de execução incluem trades sem motivos marcados.</p>
   `;
   panel.classList.remove('hidden');
 }
