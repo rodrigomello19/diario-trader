@@ -3406,19 +3406,25 @@ body.modal-open { overflow: hidden; }
 .motivo-cat--vetos .motivo-cat-label b { border-color: var(--danger); color: var(--danger); }
 .motivo-chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .chip.chip-sm { padding: 4px 10px; font-size: 0.78rem; }
-.motivo-veto.selected { background: var(--danger-bg); border-color: var(--danger); color: var(--danger); }
+.motivo-req { padding: 4px 10px; border-radius: 999px; font-size: 0.78rem; font-weight: 600; border: 1.5px solid var(--border); }
+.motivo-req--dentro { color: var(--success); border-color: var(--success); background: var(--success-bg); }
+.motivo-req--fora { color: var(--danger); border-color: var(--danger); background: var(--danger-bg); }
+.motivo-req--vazio { color: var(--text-muted); font-style: italic; }
+.motivo-cat--req .motivo-cat-label b { border-color: var(--success); color: var(--success); }
+.motivo-cat[data-cat="setup"] .motivo-cat-label b { border-style: dashed; }
+.trade-motivos input.motivo-novo { width: 190px !important; flex: 0 0 auto; min-height: 0; padding: 4px 10px; font-size: 0.78rem; border-radius: 999px; border: 1.5px dashed var(--border-strong); background: transparent; color: var(--text); }
+.ms-pill--fora { color: var(--danger); border-color: var(--danger); background: var(--danger-bg); }
+.trade-motivos-badge--fora { color: var(--danger); background: var(--danger-bg); }
 .motivo-status { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
 .ms-pill { padding: 3px 10px; border-radius: 999px; font-size: 0.78rem; font-weight: 600; border: 1px solid; }
 .ms-pill--ok { color: var(--success); border-color: var(--success); background: var(--success-bg); }
 .ms-pill--parcial { color: var(--warning); border-color: var(--warning); background: var(--warning-bg); }
-.ms-pill--veto { color: var(--danger); border-color: var(--danger); background: var(--danger-bg); }
 .ms-pill--neutro { color: var(--primary); border-color: var(--primary); background: var(--primary-light); }
 .ms-muted { font-size: 0.8rem; color: var(--text-muted); font-style: italic; }
 .trade-motivos-badge { font-size: 0.76rem; font-weight: 700; padding: 3px 9px; border-radius: 999px; margin-left: 6px; }
 .trade-motivos-badge.hidden { display: none; }
 .trade-motivos-badge--ok { color: var(--success); background: var(--success-bg); }
 .trade-motivos-badge--parcial { color: var(--warning); background: var(--warning-bg); }
-.trade-motivos-badge--veto { color: var(--danger); background: var(--danger-bg); }
 @media (max-width: 640px) {
   .motivo-cat { flex-direction: column; gap: 4px; }
   .motivo-cat-label, .motivo-vies-label, .mapa-row > label { min-width: 0; }
@@ -3547,7 +3553,7 @@ body.modal-open { overflow: hidden; }
 
             <div class="card">
               <h2>Mapa do dia</h2>
-              <p class="card-hint">Preencha antes da abertura. O viés vem antes dos 3 motivos: trade contra o viés é veto.</p>
+              <p class="card-hint">Preencha antes da abertura. Viés e regiões alimentam o Contexto dos trades.</p>
               <div class="mapa-row">
                 <label>Viés do dia</label>
                 <div class="mapa-vies-group" id="mapaVies">
@@ -3570,8 +3576,8 @@ body.modal-open { overflow: hidden; }
               </div>
               <div class="mapa-regra">
                 <b>Comprador:</b> acima da VWAP + topos e fundos ascendentes · <b>Vendedor:</b> abaixo da VWAP + topos e fundos descendentes · <b>Indefinido:</b> critérios divergem ou preço colado na VWAP.<br>
-                <b>Entrada:</b> 1 motivo de cada — Contexto (onde) · Setup (gatilho) · Fluxo (força) — com stop e saída definidos antes.
-                <b>Vetos:</b> contra o viés · meio do range · movimento esticado · 2º minuto · bolha contrária · 3º trade · nota esperada C.
+                <b>Requisitos:</b> estratégia definida + espaço até o alvo. <b>Motivos:</b> Setup (estratégia) · Contexto (onde/para onde) · Fluxo (força).<br>
+                <b>Descredencia a entrada:</b> mercado esticado a favor da tendência · barra pequena sem força · doji sem contexto · cauda grande na ponta. Se entrar assim, registre como falha.
               </div>
             </div>
 
@@ -3630,8 +3636,8 @@ body.modal-open { overflow: hidden; }
             </div>
 
             <div class="card">
-              <h2>Trades 3/3 que deixei passar</h2>
-              <p class="card-hint">Conte as entradas com os 3 motivos e sem veto que você viu e não executou.</p>
+              <h2>Trades aprovados que deixei passar</h2>
+              <p class="card-hint">Conte as entradas com requisitos, Contexto e Fluxo que você viu e não executou.</p>
               <div class="passados3-row">
                 <div class="passados3-stepper">
                   <button type="button" data-passados3="-1" aria-label="Diminuir">−</button>
@@ -3984,6 +3990,10 @@ body.modal-open { overflow: hidden; }
   notas: ['A', 'B', 'C'],
 
   falhas: [
+    'Barra pequena sem força',
+    'Cauda grande na ponta',
+    'Doji sem contexto',
+    'Entrada em mercado esticado',
     'Entrei antes do gatilho',
     'Falha na leitura de contexto',
     'Impulsivo',
@@ -5649,8 +5659,8 @@ function parseAnaliseMercadoFromCsv(contexto, minutosRaw, geral, tradesRaw, estr
     ...dispHeaders,
     'trade_num', 'estrategia', 'pontos', 'nota', 'lado', 'hora_trade', 'falha', 'conducao',
     'aspecto_positivo', 'comentario_trade',
-    'mapa_vies', 'mapa_volatilidade', 'mapa_regioes', 'passados_3de3', 'passados_3de3_nota',
-    'trade_vies', 'motivos_contexto', 'motivos_setup', 'motivos_fluxo', 'defesa_definida', 'vetos', 'motivos_count'
+    'mapa_vies', 'mapa_volatilidade', 'mapa_regioes', 'aprovados_passados', 'aprovados_passados_nota',
+    'espaco_alvo', 'motivos_setup', 'motivos_contexto', 'motivos_fluxo', 'motivos_count', 'aprovado'
   ];
 }
 
@@ -5702,7 +5712,7 @@ function diariosToDataRows(diarios, headers = getCsvHeaders()) {
     const mapaCols = [mapaCsv.vies, mapaCsv.volatilidade, mapaCsv.regioes, mapaCsv.passados3 || '', mapaCsv.passadosNota];
     const filledTrades = (d.trades || []).filter(isTradeFilled);
     if (filledTrades.length === 0) {
-      rows.push([...base, ...pront, '', '', '', '', '', '', '', '', '', '', ...mapaCols, '', '', '', '', '', '', '']);
+      rows.push([...base, ...pront, '', '', '', '', '', '', '', '', '', '', ...mapaCols, '', '', '', '', '', '']);
     } else {
       for (const t of filledTrades) {
         normalizeTradeSelections(t);
@@ -5723,13 +5733,12 @@ function diariosToDataRows(diarios, headers = getCsvHeaders()) {
           t.comentario || '',
           ...mapaCols,
           ...(() => {
-            const idx = (d.trades || []).indexOf(t);
             const m = normalizeMotivos(t);
-            const av = avaliarTradeMotivos(t, idx, d);
+            const av = avaliarTradeMotivos(t, { mapa: mapaCsv });
+            const reg = av.registrado;
             return [
-              m.vies, m.contexto.join('|'), m.setup.join('|'), m.fluxo.join('|'),
-              motivosRegistrados(t) ? (m.defesa ? '1' : '0') : '', m.vetos.join('|'),
-              av.registrado ? av.count : ''
+              reg ? (m.espacoAlvo ? '1' : '0') : '', m.setup.join('|'), m.contexto.join('|'), m.fluxo.join('|'),
+              reg ? av.count : '', reg ? (av.aprovado ? '1' : '0') : ''
             ];
           })()
         ]);
@@ -6294,8 +6303,8 @@ function csvRowsToDiarios(parsed) {
         vies: get(row, 'mapa_vies') || '',
         volatilidade: get(row, 'mapa_volatilidade') || '',
         regioes: get(row, 'mapa_regioes') || '',
-        passados3: get(row, 'passados_3de3') || 0,
-        passadosNota: get(row, 'passados_3de3_nota') || ''
+        passados3: get(row, 'aprovados_passados') || 0,
+        passadosNota: get(row, 'aprovados_passados_nota') || ''
       });
       diario.trades = [];
       byDate.set(dateId, diario);
@@ -6326,12 +6335,10 @@ function csvRowsToDiarios(parsed) {
       aspectoOutro: aspecto.outro,
       comentario: get(row, 'comentario_trade') || '',
       motivos: {
-        vies: get(row, 'trade_vies') || '',
-        contexto: String(get(row, 'motivos_contexto') || '').split('|').filter(Boolean),
+        espacoAlvo: String(get(row, 'espaco_alvo') || '') === '1',
         setup: String(get(row, 'motivos_setup') || '').split('|').filter(Boolean),
-        fluxo: String(get(row, 'motivos_fluxo') || '').split('|').filter(Boolean),
-        defesa: String(get(row, 'defesa_definida') || '') === '1',
-        vetos: String(get(row, 'vetos') || '').split('|').filter(Boolean)
+        contexto: String(get(row, 'motivos_contexto') || '').split('|').filter(Boolean),
+        fluxo: String(get(row, 'motivos_fluxo') || '').split('|').filter(Boolean)
       }
     });
   }
@@ -6926,7 +6933,7 @@ async function buildDayPdf(diario) {
       if (ladoLabel) pdf.addLine(`Lado: ${ladoLabel}`, 12);
       const horaLabel = formatTradeHoraDisplay(trade);
       if (horaLabel) pdf.addLine(`Hora: ${horaLabel}`, 12);
-      const motivosPdf = formatMotivosResumo(trade, (diario.trades || []).indexOf(trade), diario);
+      const motivosPdf = formatMotivosResumo(trade, diario);
       if (motivosPdf) pdf.addLine(`Motivos: ${motivosPdf}`, 12);
       if (trade.falhas?.length) {
         pdf.addLine(`Falha: ${formatTradeSelectionsDisplay(trade.falhas, trade.falhaOutro)}`, 12);
@@ -6941,7 +6948,7 @@ async function buildDayPdf(diario) {
   }
 
   if (mapaPdf.passados3 > 0) {
-    pdf.addHeading('Trades 3/3 que deixei passar');
+    pdf.addHeading('Trades aprovados que deixei passar');
     pdf.addLine(`${mapaPdf.passados3}${mapaPdf.passadosNota.trim() ? ` · ${mapaPdf.passadosNota.trim()}` : ''}`);
   }
 
@@ -9159,7 +9166,6 @@ function bindTradeEvents(index, trade) {
       } else {
         currentDiario.trades[index].lado = '';
       }
-      refreshTradeMotivosStatus(index);
       scheduleSave();
     });
   });
@@ -9171,6 +9177,7 @@ function updateTradeHeader(index) {
   const filled = isTradeFilled(currentDiario.trades[index]);
   badge.textContent = filled ? '✓ Preenchido' : 'Vazio';
   badge.classList.toggle('filled', filled);
+  refreshTradeMotivosStatus(index);
 }
 
 function updateSemaforo() {
@@ -10583,25 +10590,60 @@ async function runRestoreAction(buttonId, restoreFn) {
 </script>
 
   <script>
-// ── Regra dos 3 motivos + viés do dia ─────────────────────────
+// ── Motivos da entrada: requisitos + Setup / Contexto / Fluxo ──
 const MOTIVOS_CONFIG = {
   vies: [
-    { id: 'comprador',  label: 'Comprador',  short: 'C' },
-    { id: 'vendedor',   label: 'Vendedor',   short: 'V' },
-    { id: 'indefinido', label: 'Indefinido', short: 'I' }
+    { id: 'comprador',  label: 'Comprador' },
+    { id: 'vendedor',   label: 'Vendedor' },
+    { id: 'indefinido', label: 'Indefinido' }
   ],
   volatilidade: ['Baixa', 'Normal', 'Alta'],
   categorias: [
-    { id: 'contexto', letra: 'C', label: 'Contexto', pergunta: 'Onde estou?',
-      opcoes: ['Região do mapa', 'Máx/mín do dia', 'Região H1/H4', 'VWAP/banda'] },
-    { id: 'setup', letra: 'S', label: 'Setup', pergunta: 'O gatilho confirmou?',
-      opcoes: ['Gatilho confirmado', 'Cauda adequada', 'Rejeição com volume'] },
+    { id: 'setup', letra: 'S', label: 'Setup', pergunta: 'Detalhes do gatilho (opcional)',
+      opcoes: ['Barra 1', 'Martelo', 'Anula movimento anterior', 'Rompimento de lateralização', 'Respirada adequada'] },
+    { id: 'contexto', letra: 'C', label: 'Contexto', pergunta: 'Onde estou e para onde o mercado vai?',
+      opcoes: ['Mín/máx do dia', 'Região forte', 'Apoiado na VWAP', 'Após lateralização', 'Tendência a favor',
+        'Tendência micro a favor', 'Mercado esticado (reversão)'] },
     { id: 'fluxo', letra: 'F', label: 'Fluxo', pergunta: 'Quem está empurrando?',
-      opcoes: ['Bolha a favor', 'Absorção contrária', 'Candle de força', 'Volume acima da média', 'Respirada adequada'] }
+      opcoes: ['Bolha a favor', 'Força dos primeiros minutos', 'Boa volatilidade', 'Volume acima da média',
+        'Candle de força', 'Absorção contrária'] }
   ],
-  vetosManuais: ['Meio do range', 'Movimento esticado', '2º minuto da abertura', 'Bolha contrária', 'Nota esperada C'],
-  vetosAuto: ['Contra o viés', '3º trade do dia', 'Sem defesa definida']
+  // Obstáculos que descredenciam a entrada: registrados como erro de execução (campo Falha)
+  errosEntrada: ['Entrada em mercado esticado', 'Barra pequena sem força', 'Doji sem contexto', 'Cauda grande na ponta']
 };
+
+const MOTIVOS_CUSTOM_KEY = 'motivos_custom';
+let motivosCustom = { setup: [], contexto: [], fluxo: [] };
+
+function motivoOpcoes(catId) {
+  const cat = MOTIVOS_CONFIG.categorias.find((c) => c.id === catId);
+  const base = cat ? cat.opcoes : [];
+  return [...base, ...(motivosCustom[catId] || []).filter((o) => !base.includes(o))];
+}
+
+async function loadMotivosCustom() {
+  try {
+    const raw = parseSettingJson(await getSetting(MOTIVOS_CUSTOM_KEY), {});
+    MOTIVOS_CONFIG.categorias.forEach((c) => {
+      motivosCustom[c.id] = Array.isArray(raw?.[c.id])
+        ? [...new Set(raw[c.id].map((o) => String(o).trim()).filter(Boolean))]
+        : [];
+    });
+    if (currentDiario && document.getElementById('tradesContainer')) renderTrades(currentDiario.trades);
+  } catch (err) {
+    console.warn('Motivos personalizados não carregados:', err);
+  }
+}
+
+async function addMotivoCustom(catId, texto) {
+  const nome = String(texto || '').trim().slice(0, 60);
+  if (!nome) return '';
+  if (!motivoOpcoes(catId).includes(nome)) {
+    motivosCustom[catId] = [...(motivosCustom[catId] || []), nome];
+    try { await setSetting(MOTIVOS_CUSTOM_KEY, motivosCustom); } catch (err) { console.warn(err); }
+  }
+  return nome;
+}
 
 function emptyMapa() {
   return { vies: '', regioes: '', volatilidade: '', passados3: 0, passadosNota: '' };
@@ -10618,18 +10660,19 @@ function normalizeMapa(mapa) {
 }
 
 function emptyMotivos() {
-  return { vies: '', contexto: [], setup: [], fluxo: [], defesa: false, vetos: [] };
+  return { espacoAlvo: false, setup: [], contexto: [], fluxo: [] };
 }
 
 function normalizeMotivos(trade) {
   if (!trade || typeof trade !== 'object') return emptyMotivos();
-  const m = Object.assign(emptyMotivos(), trade.motivos && typeof trade.motivos === 'object' ? trade.motivos : {});
-  if (!MOTIVOS_CONFIG.vies.some((v) => v.id === m.vies)) m.vies = '';
+  const src = trade.motivos && typeof trade.motivos === 'object' ? trade.motivos : {};
+  const m = emptyMotivos();
+  m.espacoAlvo = !!src.espacoAlvo;
   MOTIVOS_CONFIG.categorias.forEach((c) => {
-    m[c.id] = Array.isArray(m[c.id]) ? m[c.id].filter((o) => c.opcoes.includes(o)) : [];
+    m[c.id] = Array.isArray(src[c.id])
+      ? [...new Set(src[c.id].map((o) => String(o).trim()).filter(Boolean))]
+      : [];
   });
-  m.vetos = Array.isArray(m.vetos) ? m.vetos.filter((v) => MOTIVOS_CONFIG.vetosManuais.includes(v)) : [];
-  m.defesa = !!m.defesa;
   trade.motivos = m;
   return m;
 }
@@ -10637,12 +10680,7 @@ function normalizeMotivos(trade) {
 function motivosRegistrados(trade) {
   const m = trade?.motivos;
   if (!m) return false;
-  return !!(m.vies || m.defesa || m.vetos?.length ||
-    MOTIVOS_CONFIG.categorias.some((c) => m[c.id]?.length));
-}
-
-function viesEfetivo(trade, diario) {
-  return trade?.motivos?.vies || diario?.mapa?.vies || '';
+  return !!(m.espacoAlvo || MOTIVOS_CONFIG.categorias.some((c) => m[c.id]?.length));
 }
 
 function relacaoComVies(lado, vies) {
@@ -10652,27 +10690,30 @@ function relacaoComVies(lado, vies) {
   return 'contra';
 }
 
-function avaliarTradeMotivos(trade, index, diario) {
+function avaliarTradeMotivos(trade, diario) {
   normalizeMotivos(trade);
   if (typeof normalizeTradeLado === 'function') normalizeTradeLado(trade);
   const m = trade.motivos;
-  const registrado = motivosRegistrados(trade);
-  const presentes = MOTIVOS_CONFIG.categorias.filter((c) => m[c.id].length > 0);
-  const faltando = MOTIVOS_CONFIG.categorias.filter((c) => m[c.id].length === 0).map((c) => c.label);
-  const relacao = relacaoComVies(trade.lado, viesEfetivo(trade, diario));
-  const vetosAuto = [];
-  if (relacao === 'contra') vetosAuto.push('Contra o viés');
-  if (index >= 2) vetosAuto.push('3º trade do dia');
-  if (registrado && !m.defesa) vetosAuto.push('Sem defesa definida');
-  const vetos = [...vetosAuto, ...m.vetos];
+  const estrategia = String(trade.estrategia || '');
+  const setupStatus = !estrategia ? 'vazio' : estrategia === 'FE' ? 'fora' : 'dentro';
+  const temS = setupStatus === 'dentro';
+  const temC = m.contexto.length > 0;
+  const temF = m.fluxo.length > 0;
+  const count = [temS, temC, temF].filter(Boolean).length;
+  const faltando = [];
+  if (!temS) faltando.push('Setup');
+  if (!temC) faltando.push('Contexto');
+  if (!temF) faltando.push('Fluxo');
+  const requisitos = temS && m.espacoAlvo;
   return {
-    registrado,
-    count: presentes.length,
-    letras: presentes.map((c) => c.letra),
+    registrado: motivosRegistrados(trade),
+    setupStatus,
+    temS, temC, temF,
+    count,
     faltando,
-    relacao,
-    vetos,
-    ok: registrado && presentes.length === 3 && vetos.length === 0
+    requisitos,
+    aprovado: requisitos && temC && temF,
+    relacao: relacaoComVies(trade.lado, diario?.mapa?.vies || '')
   };
 }
 
@@ -10681,7 +10722,6 @@ function renderMapa() {
   if (!currentDiario) return;
   currentDiario.mapa = normalizeMapa(currentDiario.mapa);
   const mapa = currentDiario.mapa;
-
   document.querySelectorAll('#mapaVies .mapa-vies-btn').forEach((btn) => {
     btn.classList.toggle('selected', btn.dataset.vies === mapa.vies);
   });
@@ -10696,30 +10736,22 @@ function renderMapa() {
   if (passadosNota) passadosNota.value = mapa.passadosNota;
 }
 
-function refreshAllTradeMotivos() {
-  if (!currentDiario) return;
-  (currentDiario.trades || []).forEach((_, i) => refreshTradeMotivosStatus(i));
-}
-
 function initMapa() {
+  const withMapa = (fn) => () => {
+    if (!currentDiario) return;
+    currentDiario.mapa = normalizeMapa(currentDiario.mapa);
+    fn(currentDiario.mapa);
+    renderMapa();
+    scheduleSave();
+  };
   document.querySelectorAll('#mapaVies .mapa-vies-btn').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      if (!currentDiario) return;
-      currentDiario.mapa = normalizeMapa(currentDiario.mapa);
-      currentDiario.mapa.vies = currentDiario.mapa.vies === btn.dataset.vies ? '' : btn.dataset.vies;
-      renderMapa();
-      refreshAllTradeMotivos();
-      scheduleSave();
-    });
+    btn.addEventListener('click', withMapa((m) => { m.vies = m.vies === btn.dataset.vies ? '' : btn.dataset.vies; }));
   });
   document.querySelectorAll('#mapaVolatilidade .option-btn').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      if (!currentDiario) return;
-      currentDiario.mapa = normalizeMapa(currentDiario.mapa);
-      currentDiario.mapa.volatilidade = currentDiario.mapa.volatilidade === btn.dataset.vol ? '' : btn.dataset.vol;
-      renderMapa();
-      scheduleSave();
-    });
+    btn.addEventListener('click', withMapa((m) => { m.volatilidade = m.volatilidade === btn.dataset.vol ? '' : btn.dataset.vol; }));
+  });
+  document.querySelectorAll('[data-passados3]').forEach((btn) => {
+    btn.addEventListener('click', withMapa((m) => { m.passados3 = Math.max(0, m.passados3 + Number(btn.dataset.passados3)); }));
   });
   document.getElementById('mapaRegioes')?.addEventListener('input', (e) => {
     if (!currentDiario) return;
@@ -10727,189 +10759,175 @@ function initMapa() {
     currentDiario.mapa.regioes = e.target.value;
     scheduleSave();
   });
-  document.querySelectorAll('[data-passados3]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      if (!currentDiario) return;
-      currentDiario.mapa = normalizeMapa(currentDiario.mapa);
-      currentDiario.mapa.passados3 = Math.max(0, currentDiario.mapa.passados3 + Number(btn.dataset.passados3));
-      renderMapa();
-      scheduleSave();
-    });
-  });
   document.getElementById('passados3Nota')?.addEventListener('input', (e) => {
     if (!currentDiario) return;
     currentDiario.mapa = normalizeMapa(currentDiario.mapa);
     currentDiario.mapa.passadosNota = e.target.value;
     scheduleSave();
   });
+  loadMotivosCustom();
 }
 
 document.addEventListener('DOMContentLoaded', initMapa);
 
 // ── Motivos no trade (Pós-trade) ──
+function buildMotivoCatHtml(cat, m) {
+  const selecionados = m[cat.id];
+  const opcoes = [...motivoOpcoes(cat.id), ...selecionados.filter((o) => !motivoOpcoes(cat.id).includes(o))];
+  const on = cat.id === 'setup' ? false : selecionados.length > 0;
+  return `
+    <div class="motivo-cat" data-cat="${cat.id}">
+      <span class="motivo-cat-label ${on ? 'on' : ''}" title="${escapeHtml(cat.pergunta)}"><b>${cat.letra}</b> ${cat.label}</span>
+      <div class="motivo-chips">
+        ${opcoes.map((o) => `
+          <button type="button" class="chip chip-sm motivo-chip ${selecionados.includes(o) ? 'selected' : ''}"
+            data-cat="${cat.id}" data-opcao="${escapeHtml(o)}">${escapeHtml(o)}</button>
+        `).join('')}
+        <input type="text" class="motivo-novo" data-cat="${cat.id}" maxlength="60" autocomplete="off"
+          placeholder="+ nomear motivo (Enter)">
+      </div>
+    </div>`;
+}
+
 function buildTradeMotivosField(index, trade) {
   const m = normalizeMotivos(trade);
-  const viesMapa = currentDiario?.mapa?.vies || '';
-  const viesSel = m.vies || viesMapa;
-  const cats = MOTIVOS_CONFIG.categorias.map((c) => `
-    <div class="motivo-cat" data-cat="${c.id}">
-      <span class="motivo-cat-label ${m[c.id].length ? 'on' : ''}" title="${c.pergunta}">
-        <b>${c.letra}</b> ${c.label}
-      </span>
-      <div class="motivo-chips">
-        ${c.opcoes.map((o) => `
-          <button type="button" class="chip chip-sm motivo-chip ${m[c.id].includes(o) ? 'selected' : ''}"
-            data-cat="${c.id}" data-opcao="${escapeHtml(o)}">${escapeHtml(o)}</button>
-        `).join('')}
-      </div>
-    </div>`).join('');
-
+  const [setupCat, ...outras] = MOTIVOS_CONFIG.categorias;
   return `
     <div class="field trade-motivos" data-trade="${index}">
-      <label>Motivos da entrada <small class="motivos-hint">1 de cada: Contexto · Setup · Fluxo</small></label>
-      <div class="motivo-vies-row">
-        <span class="motivo-vies-label">Viés no momento</span>
-        <div class="motivo-vies-group">
-          ${MOTIVOS_CONFIG.vies.map((v) => `
-            <button type="button" class="vies-btn vies-btn--${v.id} ${viesSel === v.id ? 'selected' : ''}"
-              data-vies="${v.id}" title="${v.label}">${v.label}</button>
-          `).join('')}
-        </div>
-        <small class="motivo-vies-origem" id="motivoViesOrigem${index}">${!m.vies && viesMapa ? 'do mapa' : ''}</small>
-      </div>
-      ${cats}
-      <div class="motivo-cat motivo-cat--defesa">
-        <span class="motivo-cat-label ${m.defesa ? 'on' : ''}"><b>✓</b> Pré-condição</span>
+      <label>Motivos da entrada</label>
+      <div class="motivo-cat motivo-cat--req">
+        <span class="motivo-cat-label"><b>✓</b> Requisitos</span>
         <div class="motivo-chips">
-          <button type="button" class="chip chip-sm motivo-defesa ${m.defesa ? 'selected' : ''}">Stop e saída definidos antes de entrar</button>
+          <span class="motivo-req" id="motivoReqEstrategia${index}"></span>
+          <button type="button" class="chip chip-sm motivo-espaco ${m.espacoAlvo ? 'selected' : ''}">Espaço até o alvo</button>
         </div>
       </div>
-      <div class="motivo-cat motivo-cat--vetos">
-        <span class="motivo-cat-label"><b>✕</b> Vetos</span>
-        <div class="motivo-chips">
-          ${MOTIVOS_CONFIG.vetosManuais.map((v) => `
-            <button type="button" class="chip chip-sm motivo-veto ${m.vetos.includes(v) ? 'selected' : ''}"
-              data-veto="${escapeHtml(v)}">${escapeHtml(v)}</button>
-          `).join('')}
-        </div>
-      </div>
+      ${buildMotivoCatHtml(setupCat, m)}
+      ${outras.map((c) => buildMotivoCatHtml(c, m)).join('')}
       <div class="motivo-status" id="motivoStatus${index}"></div>
     </div>`;
+}
+
+function toggleMotivo(index, catId, opcao, force) {
+  const m = normalizeMotivos(currentDiario.trades[index]);
+  const list = m[catId];
+  const pos = list.indexOf(opcao);
+  const add = force === undefined ? pos < 0 : force;
+  if (add && pos < 0) list.push(opcao);
+  if (!add && pos >= 0) list.splice(pos, 1);
+  return add;
+}
+
+function bindMotivoCat(index, catEl) {
+  const root = catEl.closest('.trade-motivos');
+  catEl.querySelectorAll('.motivo-chip').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const cat = btn.dataset.cat;
+      const added = toggleMotivo(index, cat, btn.dataset.opcao);
+      btn.classList.toggle('selected', added);
+      if (cat !== 'setup') {
+        catEl.querySelector('.motivo-cat-label')
+          ?.classList.toggle('on', currentDiario.trades[index].motivos[cat].length > 0);
+      }
+      refreshTradeMotivosStatus(index);
+      scheduleSave();
+    });
+  });
+  const input = catEl.querySelector('.motivo-novo');
+  input?.addEventListener('keydown', async (e) => {
+    if (e.key !== 'Enter') return;
+    e.preventDefault();
+    const nome = await addMotivoCustom(input.dataset.cat, input.value);
+    if (!nome) return;
+    toggleMotivo(index, input.dataset.cat, nome, true);
+    (currentDiario.trades || []).forEach((_, j) => {
+      const novo = rerenderMotivoCat(j, input.dataset.cat);
+      if (j === index) novo?.querySelector('.motivo-novo')?.focus();
+    });
+    refreshTradeMotivosStatus(index);
+    scheduleSave();
+  });
+}
+
+function rerenderMotivoCat(index, catId) {
+  const catEl = document.querySelector(`.trade-accordion[data-trade="${index}"] .motivo-cat[data-cat="${catId}"]`);
+  const trade = currentDiario?.trades?.[index];
+  if (!catEl || !trade) return null;
+  const cat = MOTIVOS_CONFIG.categorias.find((c) => c.id === catId);
+  const tmp = document.createElement('div');
+  tmp.innerHTML = buildMotivoCatHtml(cat, normalizeMotivos(trade)).trim();
+  const novo = tmp.firstElementChild;
+  catEl.replaceWith(novo);
+  bindMotivoCat(index, novo);
+  return novo;
 }
 
 function bindTradeMotivos(index, accordion) {
   const root = accordion.querySelector('.trade-motivos');
   if (!root) return;
-  const trade = () => currentDiario.trades[index];
-
-  root.querySelectorAll('.vies-btn').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const m = normalizeMotivos(trade());
-      const efetivo = viesEfetivo(trade(), currentDiario);
-      m.vies = efetivo === btn.dataset.vies && m.vies ? '' : btn.dataset.vies;
-      const novo = viesEfetivo(trade(), currentDiario);
-      root.querySelectorAll('.vies-btn').forEach((b) => b.classList.toggle('selected', b.dataset.vies === novo));
-      const origem = document.getElementById(`motivoViesOrigem${index}`);
-      if (origem) origem.textContent = !m.vies && currentDiario?.mapa?.vies ? 'do mapa' : '';
-      refreshTradeMotivosStatus(index);
-      scheduleSave();
-    });
-  });
-
-  root.querySelectorAll('.motivo-chip').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const m = normalizeMotivos(trade());
-      const list = m[btn.dataset.cat];
-      const op = btn.dataset.opcao;
-      const pos = list.indexOf(op);
-      if (pos >= 0) list.splice(pos, 1); else list.push(op);
-      btn.classList.toggle('selected', pos < 0);
-      root.querySelector(`.motivo-cat[data-cat="${btn.dataset.cat}"] .motivo-cat-label`)
-        ?.classList.toggle('on', list.length > 0);
-      refreshTradeMotivosStatus(index);
-      scheduleSave();
-    });
-  });
-
-  root.querySelector('.motivo-defesa')?.addEventListener('click', (e) => {
-    const m = normalizeMotivos(trade());
-    m.defesa = !m.defesa;
-    e.currentTarget.classList.toggle('selected', m.defesa);
-    root.querySelector('.motivo-cat--defesa .motivo-cat-label')?.classList.toggle('on', m.defesa);
+  root.querySelectorAll('.motivo-cat[data-cat]').forEach((catEl) => bindMotivoCat(index, catEl));
+  root.querySelector('.motivo-espaco')?.addEventListener('click', (e) => {
+    const m = normalizeMotivos(currentDiario.trades[index]);
+    m.espacoAlvo = !m.espacoAlvo;
+    e.currentTarget.classList.toggle('selected', m.espacoAlvo);
     refreshTradeMotivosStatus(index);
     scheduleSave();
   });
-
-  root.querySelectorAll('.motivo-veto').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const m = normalizeMotivos(trade());
-      const v = btn.dataset.veto;
-      const pos = m.vetos.indexOf(v);
-      if (pos >= 0) m.vetos.splice(pos, 1); else m.vetos.push(v);
-      btn.classList.toggle('selected', pos < 0);
-      refreshTradeMotivosStatus(index);
-      scheduleSave();
-    });
-  });
-
   refreshTradeMotivosStatus(index);
-}
-
-function motivosBadgeInfo(av) {
-  if (av.vetos.length) return { cls: 'veto', text: 'Veto' };
-  if (!av.registrado) return null;
-  return { cls: av.count === 3 ? 'ok' : 'parcial', text: `${av.count}/3` };
 }
 
 function refreshTradeMotivosStatus(index) {
   const trade = currentDiario?.trades?.[index];
   if (!trade) return;
-  const av = avaliarTradeMotivos(trade, index, currentDiario);
+  const av = avaliarTradeMotivos(trade, currentDiario);
+
+  const req = document.getElementById(`motivoReqEstrategia${index}`);
+  if (req) {
+    req.className = `motivo-req motivo-req--${av.setupStatus}`;
+    req.textContent = av.setupStatus === 'dentro'
+      ? `Estratégia ${trade.estrategia}`
+      : av.setupStatus === 'fora' ? 'Fora da estratégia' : 'Escolha a estratégia';
+  }
 
   const status = document.getElementById(`motivoStatus${index}`);
   if (status) {
     const parts = [];
-    if (av.registrado) {
-      const cls = av.count === 3 ? 'ok' : 'parcial';
-      const txt = av.count === 3
-        ? '3/3 · C S F'
-        : `${av.count}/3 · falta ${av.faltando.join(' e ')}`;
-      parts.push(`<span class="ms-pill ms-pill--${cls}">${txt}</span>`);
+    if (av.aprovado) {
+      parts.push('<span class="ms-pill ms-pill--ok">Aprovado · S C F + espaço até o alvo</span>');
+    } else if (av.registrado || av.setupStatus !== 'vazio') {
+      const falta = [...av.faltando];
+      if (!trade.motivos.espacoAlvo) falta.push('espaço até o alvo');
+      parts.push(`<span class="ms-pill ms-pill--parcial">${av.count}/3 · falta ${falta.join(', ')}</span>`);
     } else {
-      parts.push('<span class="ms-muted">Marque os motivos que você tinha antes de entrar.</span>');
+      parts.push('<span class="ms-muted">Escolha a estratégia e marque os motivos que você tinha antes de entrar.</span>');
     }
-    if (av.relacao === 'favor') parts.push('<span class="ms-pill ms-pill--ok">A favor do viés</span>');
-    if (av.relacao === 'indefinido') parts.push('<span class="ms-pill ms-pill--neutro">Viés indefinido</span>');
-    if (av.vetos.length) parts.push(`<span class="ms-pill ms-pill--veto">Veto: ${av.vetos.map(escapeHtml).join(' · ')}</span>`);
+    if (av.setupStatus === 'fora') parts.push('<span class="ms-pill ms-pill--fora">Fora da estratégia</span>');
     status.innerHTML = parts.join('');
   }
 
   const badge = document.getElementById(`tradeMotivosBadge${index}`);
   if (badge) {
-    const info = motivosBadgeInfo(av);
+    let info = null;
+    if (av.setupStatus === 'fora') info = { cls: 'fora', text: 'FE' };
+    else if (av.registrado) info = { cls: av.aprovado ? 'ok' : 'parcial', text: av.aprovado ? 'Aprovado' : `${av.count}/3` };
     badge.className = `trade-motivos-badge ${info ? `trade-motivos-badge--${info.cls}` : 'hidden'}`;
     badge.textContent = info ? info.text : '';
   }
 }
 
-function formatMotivosResumo(trade, index, diario) {
-  const av = avaliarTradeMotivos(trade, index, diario);
-  const parts = [];
-  const vies = viesEfetivo(trade, diario);
-  if (vies) parts.push(`Viés ${MOTIVOS_CONFIG.vies.find((v) => v.id === vies)?.label || vies}`);
-  if (av.registrado) {
-    const m = trade.motivos;
-    parts.push(`${av.count}/3`);
-    MOTIVOS_CONFIG.categorias.forEach((c) => {
-      if (m[c.id].length) parts.push(`${c.letra}: ${m[c.id].join(', ')}`);
-    });
-    parts.push(m.defesa ? 'Defesa definida' : 'Sem defesa definida');
-  }
-  if (av.vetos.length) parts.push(`Vetos: ${av.vetos.join(', ')}`);
+function formatMotivosResumo(trade, diario) {
+  const av = avaliarTradeMotivos(trade, diario);
+  if (!av.registrado) return '';
+  const m = trade.motivos;
+  const parts = [av.aprovado ? 'Aprovado' : `${av.count}/3`];
+  MOTIVOS_CONFIG.categorias.forEach((c) => {
+    if (m[c.id].length) parts.push(`${c.letra}: ${m[c.id].join(', ')}`);
+  });
+  parts.push(m.espacoAlvo ? 'Espaço até o alvo' : 'Sem espaço até o alvo');
   return parts.join(' · ');
 }
 
-// ── Histórico › Trading · regra dos 3 motivos ──
+// ── Histórico › Trading ──
 function renderHistoryMotivos(diarios) {
   const panel = document.getElementById('historyMotivos');
   if (!panel) return;
@@ -10927,32 +10945,40 @@ function renderHistoryMotivos(diarios) {
   };
 
   const g = {
-    tres: grupo(), dois: grupo(), umOuMenos: grupo(),
-    favor: grupo(), contra: grupo(), indefinido: grupo(),
-    semVeto: grupo(), comVeto: grupo()
+    aprovado: grupo(), tres: grupo(), dois: grupo(), umOuMenos: grupo(),
+    dentro: grupo(), fora: grupo(), comEspaco: grupo(), semEspaco: grupo(),
+    favor: grupo(), contra: grupo(), indefinido: grupo()
   };
-  const porVeto = new Map([...MOTIVOS_CONFIG.vetosAuto, ...MOTIVOS_CONFIG.vetosManuais].map((v) => [v, grupo()]));
-  const faltaNoLoss = { Contexto: 0, Setup: 0, Fluxo: 0 };
+  const porMotivo = new Map();
+  const erros = new Map(MOTIVOS_CONFIG.errosEntrada.map((e) => [e, grupo()]));
+  const faltaNoLoss = { Setup: 0, Contexto: 0, Fluxo: 0 };
   let lossRegistrados = 0;
   let semRegistro = 0;
   let totalTrades = 0;
-  let passados3 = 0;
-  let diasComMapa = 0;
+  let passados = 0;
 
   list.forEach((d) => {
     if (!d || isDiarioFechado(d)) return;
     const mapa = normalizeMapa(d.mapa);
-    passados3 += mapa.passados3;
-    if (mapa.vies) diasComMapa++;
-    (d.trades || []).forEach((t, i) => {
+    d.mapa = mapa;
+    passados += mapa.passados3;
+    (d.trades || []).forEach((t) => {
       if (!isTradeFilled(t)) return;
       totalTrades++;
-      const av = avaliarTradeMotivos(t, i, d);
+      const av = avaliarTradeMotivos(t, d);
+      if (av.setupStatus === 'dentro') add(g.dentro, t);
+      if (av.setupStatus === 'fora') add(g.fora, t);
       if (av.relacao && g[av.relacao]) add(g[av.relacao], t);
-      av.vetos.forEach((v) => { if (porVeto.has(v)) add(porVeto.get(v), t); });
+      (t.falhas || []).forEach((f) => { if (erros.has(f)) add(erros.get(f), t); });
       if (!av.registrado) { semRegistro++; return; }
       add(av.count === 3 ? g.tres : av.count === 2 ? g.dois : g.umOuMenos, t);
-      add(av.vetos.length ? g.comVeto : g.semVeto, t);
+      if (av.aprovado) add(g.aprovado, t);
+      add(t.motivos.espacoAlvo ? g.comEspaco : g.semEspaco, t);
+      ['contexto', 'fluxo'].forEach((cat) => t.motivos[cat].forEach((o) => {
+        const k = `${cat === 'contexto' ? 'C' : 'F'} · ${o}`;
+        if (!porMotivo.has(k)) porMotivo.set(k, grupo());
+        add(porMotivo.get(k), t);
+      }));
       if (Number(t.pontos) < 0) {
         lossRegistrados++;
         av.faltando.forEach((f) => { faltaNoLoss[f]++; });
@@ -10960,7 +10986,7 @@ function renderHistoryMotivos(diarios) {
     });
   });
 
-  if (!totalTrades && !passados3) {
+  if (!totalTrades && !passados) {
     panel.classList.add('hidden');
     panel.innerHTML = '';
     return;
@@ -10977,27 +11003,32 @@ function renderHistoryMotivos(diarios) {
       <p class="hp-subtitle">${title}</p>
       <table class="hm-table">
         <thead><tr><th></th><th>Trades</th><th>Acerto</th><th>Pontos</th></tr></thead>
-        <tbody>${rows.join('')}</tbody>
+        <tbody>${rows.join('') || '<tr class="hm-empty"><th>Sem registros</th><td></td><td></td><td></td></tr>'}</tbody>
       </table>
     </div>`;
 
-  const vetoRows = [...porVeto.entries()].filter(([, st]) => st.n > 0).map(([v, st]) => row(escapeHtml(v), st));
+  const motivoRows = [...porMotivo.entries()]
+    .sort((a, b) => b[1].n - a[1].n)
+    .map(([k, st]) => row(escapeHtml(k), st));
+  const erroRows = [...erros.entries()].filter(([, st]) => st.n > 0).map(([k, st]) => row(escapeHtml(k), st));
 
   panel.innerHTML = `
     <div class="hp-head">
-      <h4>Regra dos 3 motivos<small>${totalTrades - semRegistro} de ${totalTrades} trade(s) com motivos · viés anotado em ${diasComMapa} dia(s)</small></h4>
+      <h4>Motivos da entrada<small>${totalTrades - semRegistro} de ${totalTrades} trade(s) com motivos marcados</small></h4>
     </div>
     <div class="hm-grid">
-      ${table('Motivos presentes', [row('3/3', g.tres), row('2/3', g.dois), row('0–1/3', g.umOuMenos)])}
+      ${table('S · C · F presentes', [row('Aprovado (S C F + espaço)', g.aprovado), row('3/3', g.tres), row('2/3', g.dois), row('0–1/3', g.umOuMenos)])}
+      ${table('Requisitos', [row('Dentro da estratégia', g.dentro), row('Fora da estratégia (FE)', g.fora), row('Com espaço até o alvo', g.comEspaco), row('Sem espaço até o alvo', g.semEspaco)])}
       ${table('Lado × viés do dia', [row('A favor', g.favor), row('Contra', g.contra), row('Indefinido', g.indefinido)])}
-      ${table('Vetos', [row('Sem veto', g.semVeto), row('Com veto', g.comVeto), ...vetoRows])}
+      ${table('Por motivo', motivoRows)}
+      ${erroRows.length ? table('Entradas descredenciadas (erro de execução)', erroRows) : ''}
     </div>
     <p class="hm-foot">
-      Categoria ausente nos loss com motivos registrados (${lossRegistrados}):
-      Contexto ${faltaNoLoss.Contexto} · Setup ${faltaNoLoss.Setup} · Fluxo ${faltaNoLoss.Fluxo}
-      &nbsp;|&nbsp; Trades 3/3 deixados passar: <b>${passados3}</b>
+      Categoria ausente nos loss com motivos marcados (${lossRegistrados}):
+      Setup ${faltaNoLoss.Setup} · Contexto ${faltaNoLoss.Contexto} · Fluxo ${faltaNoLoss.Fluxo}
+      &nbsp;|&nbsp; Trades aprovados deixados passar: <b>${passados}</b>
     </p>
-    <p class="hp-legend">Acerto = trades com pontos &gt; 0 sobre trades com pontuação. "Lado × viés" e vetos automáticos (contra o viés, 3º trade) incluem trades sem motivos marcados.</p>
+    <p class="hp-legend">Acerto = trades com pontos &gt; 0 sobre trades com pontuação. Setup conta quando a estratégia está definida e não é FE. Requisitos, lado × viés e erros de execução incluem trades sem motivos marcados.</p>
   `;
   panel.classList.remove('hidden');
 }
