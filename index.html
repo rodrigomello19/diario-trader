@@ -3439,6 +3439,23 @@ body.modal-open { overflow: hidden; }
 .hm-pos { color: var(--success); font-weight: 600; }
 .hm-neg { color: var(--danger); font-weight: 600; }
 .hm-foot { margin-top: 12px; font-size: 0.82rem; }
+
+.motivos-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+.motivos-head label { margin: 0; }
+.mm-hint { margin: 0 24px 12px; font-size: 0.82rem; color: var(--text-muted); }
+.mm-body { padding: 0 24px 24px; display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 18px; }
+.mm-cat h3 { font-size: 0.95rem; margin-bottom: 8px; display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; }
+.mm-cat h3 b { display: inline-flex; width: 22px; height: 22px; align-items: center; justify-content: center; border-radius: 50%; background: var(--primary-light); color: var(--primary); font-size: 0.75rem; }
+.mm-cat h3 small { font-weight: 400; color: var(--text-muted); font-size: 0.76rem; width: 100%; }
+.mm-list { list-style: none; margin: 0 0 8px; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.mm-item { display: flex; gap: 4px; align-items: center; }
+.mm-item input.mm-nome { flex: 1; min-width: 0; padding: 6px 10px; font-size: 0.84rem; }
+.mm-btn { width: 30px; height: 30px; flex: 0 0 auto; border: 1.5px solid var(--border); border-radius: var(--radius-sm); background: var(--bg-input); color: var(--text-muted); cursor: pointer; }
+.mm-btn:disabled { opacity: 0.35; cursor: default; }
+.mm-btn--del:hover { color: var(--danger); border-color: var(--danger); }
+.mm-empty { font-size: 0.82rem; color: var(--text-muted); font-style: italic; }
+.mm-add { display: flex; gap: 6px; }
+.mm-add input.mm-novo { flex: 1; min-width: 0; padding: 6px 10px; font-size: 0.84rem; }
 </style>
 </head>
 <body>
@@ -3727,6 +3744,18 @@ body.modal-open { overflow: hidden; }
             </div>
           </section>
         </main>
+      </div>
+    </div>
+
+    <!-- Modal Gerenciar motivos -->
+    <div id="motivosManagerModal" class="modal-overlay" hidden>
+      <div class="modal-panel modal-lg" role="dialog" aria-modal="true" aria-labelledby="motivosManagerTitle">
+        <div class="modal-header">
+          <h2 id="motivosManagerTitle">Motivos da entrada</h2>
+          <button type="button" class="btn btn-ghost modal-close" aria-label="Fechar">✕</button>
+        </div>
+        <p class="mm-hint">Edite o nome direto no campo (Enter salva). Renomear atualiza o motivo em todos os trades, inclusive os anteriores. Excluir só tira da lista: trades antigos mantêm o registro.</p>
+        <div class="mm-body" id="motivosManagerBody"></div>
       </div>
     </div>
 
@@ -10612,37 +10641,214 @@ const MOTIVOS_CONFIG = {
   errosEntrada: ['Entrada em mercado esticado', 'Barra pequena sem força', 'Doji sem contexto', 'Cauda grande na ponta']
 };
 
-const MOTIVOS_CUSTOM_KEY = 'motivos_custom';
-let motivosCustom = { setup: [], contexto: [], fluxo: [] };
+const MOTIVOS_OPCOES_KEY = 'motivos_opcoes';
+const MOTIVOS_CUSTOM_KEY_LEGACY = 'motivos_custom';
+let motivosOpcoes = null;
+let motivosRenomes = { setup: {}, contexto: {}, fluxo: {} };
+
+function motivosCatIds() {
+  return MOTIVOS_CONFIG.categorias.map((c) => c.id);
+}
+
+function defaultMotivosOpcoes() {
+  const o = {};
+  MOTIVOS_CONFIG.categorias.forEach((c) => { o[c.id] = [...c.opcoes]; });
+  return o;
+}
+
+function formatMotivoNome(texto) {
+  const t = String(texto || '').replace(/\s+/g, ' ').trim().slice(0, 60);
+  return t ? t.charAt(0).toLocaleUpperCase('pt-BR') + t.slice(1) : '';
+}
 
 function motivoOpcoes(catId) {
-  const cat = MOTIVOS_CONFIG.categorias.find((c) => c.id === catId);
-  const base = cat ? cat.opcoes : [];
-  return [...base, ...(motivosCustom[catId] || []).filter((o) => !base.includes(o))];
+  if (!motivosOpcoes) motivosOpcoes = defaultMotivosOpcoes();
+  return motivosOpcoes[catId] || [];
 }
 
-async function loadMotivosCustom() {
+function resolveMotivo(catId, nome) {
+  let atual = nome;
+  const mapa = motivosRenomes[catId] || {};
+  for (let i = 0; i < 10 && Object.prototype.hasOwnProperty.call(mapa, atual); i++) {
+    if (mapa[atual] === atual) break;
+    atual = mapa[atual];
+  }
+  return atual;
+}
+
+function findMotivoCI(catId, nome) {
+  const alvo = String(nome || '').toLocaleLowerCase('pt-BR');
+  return motivoOpcoes(catId).find((o) => o.toLocaleLowerCase('pt-BR') === alvo) || '';
+}
+
+async function loadMotivosOpcoes() {
   try {
-    const raw = parseSettingJson(await getSetting(MOTIVOS_CUSTOM_KEY), {});
-    MOTIVOS_CONFIG.categorias.forEach((c) => {
-      motivosCustom[c.id] = Array.isArray(raw?.[c.id])
-        ? [...new Set(raw[c.id].map((o) => String(o).trim()).filter(Boolean))]
-        : [];
-    });
+    const raw = parseSettingJson(await getSetting(MOTIVOS_OPCOES_KEY), null);
+    const opcoes = defaultMotivosOpcoes();
+    const renomes = { setup: {}, contexto: {}, fluxo: {} };
+    if (raw && typeof raw === 'object') {
+      motivosCatIds().forEach((id) => {
+        if (Array.isArray(raw[id])) opcoes[id] = [...new Set(raw[id].map((o) => String(o).trim()).filter(Boolean))];
+        if (raw.renomes && raw.renomes[id] && typeof raw.renomes[id] === 'object') renomes[id] = { ...raw.renomes[id] };
+      });
+    } else {
+      // migra motivos nomeados na versão anterior
+      const legacy = parseSettingJson(await getSetting(MOTIVOS_CUSTOM_KEY_LEGACY), {});
+      motivosCatIds().forEach((id) => {
+        (Array.isArray(legacy?.[id]) ? legacy[id] : []).forEach((o) => {
+          const original = String(o).trim();
+          const nome = formatMotivoNome(original);
+          if (!nome) return;
+          if (nome !== original) renomes[id][original] = nome;
+          if (!opcoes[id].some((x) => x.toLocaleLowerCase('pt-BR') === nome.toLocaleLowerCase('pt-BR'))) opcoes[id].push(nome);
+        });
+      });
+    }
+    motivosOpcoes = opcoes;
+    motivosRenomes = renomes;
     if (currentDiario && document.getElementById('tradesContainer')) renderTrades(currentDiario.trades);
   } catch (err) {
-    console.warn('Motivos personalizados não carregados:', err);
+    console.warn('Motivos não carregados:', err);
   }
 }
 
-async function addMotivoCustom(catId, texto) {
-  const nome = String(texto || '').trim().slice(0, 60);
+async function saveMotivosOpcoes() {
+  const payload = { v: 1, renomes: motivosRenomes };
+  motivosCatIds().forEach((id) => { payload[id] = motivoOpcoes(id); });
+  await setSetting(MOTIVOS_OPCOES_KEY, payload);
+}
+
+async function addMotivoOpcao(catId, texto) {
+  const nome = formatMotivoNome(texto);
   if (!nome) return '';
-  if (!motivoOpcoes(catId).includes(nome)) {
-    motivosCustom[catId] = [...(motivosCustom[catId] || []), nome];
-    try { await setSetting(MOTIVOS_CUSTOM_KEY, motivosCustom); } catch (err) { console.warn(err); }
-  }
+  const existente = findMotivoCI(catId, nome);
+  if (existente) return existente;
+  motivosOpcoes[catId] = [...motivoOpcoes(catId), nome];
+  // se o nome já foi renomeado antes, deixa de redirecionar
+  delete motivosRenomes[catId][nome];
+  await saveMotivosOpcoes();
   return nome;
+}
+
+async function renameMotivoOpcao(catId, antigo, texto) {
+  const novo = formatMotivoNome(texto);
+  if (!novo || novo === antigo) return antigo;
+  const lista = [...motivoOpcoes(catId)];
+  const existente = findMotivoCI(catId, novo);
+  const pos = lista.indexOf(antigo);
+  if (existente && existente !== antigo) {
+    if (!confirm(`"${existente}" já existe. Juntar "${antigo}" com "${existente}"?`)) return antigo;
+    if (pos >= 0) lista.splice(pos, 1);
+  } else if (pos >= 0) {
+    lista[pos] = novo;
+  }
+  const destino = existente && existente !== antigo ? existente : novo;
+  const mapa = motivosRenomes[catId];
+  Object.keys(mapa).forEach((k) => { if (mapa[k] === antigo) mapa[k] = destino; });
+  mapa[antigo] = destino;
+  delete mapa[destino];
+  motivosOpcoes[catId] = lista;
+  await saveMotivosOpcoes();
+  return destino;
+}
+
+async function deleteMotivoOpcao(catId, nome) {
+  motivosOpcoes[catId] = motivoOpcoes(catId).filter((o) => o !== nome);
+  await saveMotivosOpcoes();
+}
+
+async function moveMotivoOpcao(catId, nome, delta) {
+  const lista = [...motivoOpcoes(catId)];
+  const i = lista.indexOf(nome);
+  const j = i + delta;
+  if (i < 0 || j < 0 || j >= lista.length) return;
+  [lista[i], lista[j]] = [lista[j], lista[i]];
+  motivosOpcoes[catId] = lista;
+  await saveMotivosOpcoes();
+}
+
+// ── Modal: gerenciar motivos ──
+function renderMotivosManager() {
+  const body = document.getElementById('motivosManagerBody');
+  if (!body) return;
+  body.innerHTML = MOTIVOS_CONFIG.categorias.map((c) => {
+    const lista = motivoOpcoes(c.id);
+    return `
+      <section class="mm-cat" data-cat="${c.id}">
+        <h3><b>${c.letra}</b> ${c.label}<small>${escapeHtml(c.pergunta)}</small></h3>
+        <ul class="mm-list">
+          ${lista.map((o, i) => `
+            <li class="mm-item" data-nome="${escapeHtml(o)}">
+              <input type="text" class="mm-nome" value="${escapeHtml(o)}" maxlength="60" aria-label="Nome do motivo">
+              <button type="button" class="mm-btn" data-acao="up" title="Subir" ${i === 0 ? 'disabled' : ''}>↑</button>
+              <button type="button" class="mm-btn" data-acao="down" title="Descer" ${i === lista.length - 1 ? 'disabled' : ''}>↓</button>
+              <button type="button" class="mm-btn mm-btn--del" data-acao="del" title="Excluir">✕</button>
+            </li>`).join('') || '<li class="mm-empty">Nenhum motivo.</li>'}
+        </ul>
+        <div class="mm-add">
+          <input type="text" class="mm-novo" maxlength="60" placeholder="Novo motivo">
+          <button type="button" class="btn btn-ghost btn-sm mm-add-btn">Incluir</button>
+        </div>
+      </section>`;
+  }).join('');
+
+  body.querySelectorAll('.mm-cat').forEach((sec) => {
+    const catId = sec.dataset.cat;
+    sec.querySelectorAll('.mm-item').forEach((li) => {
+      const nome = li.dataset.nome;
+      const input = li.querySelector('.mm-nome');
+      const commit = async () => {
+        const valor = formatMotivoNome(input.value);
+        if (!valor) { input.value = nome; return; }
+        if (valor === nome) { input.value = nome; return; }
+        await renameMotivoOpcao(catId, nome, valor);
+        afterMotivosChange();
+      };
+      input.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') { e.preventDefault(); input.blur(); }
+        if (e.key === 'Escape') { input.value = nome; input.blur(); }
+      });
+      input.addEventListener('blur', commit);
+      li.querySelectorAll('.mm-btn').forEach((btn) => {
+        btn.addEventListener('mousedown', (e) => e.preventDefault());
+        btn.addEventListener('click', async () => {
+          const acao = btn.dataset.acao;
+          if (acao === 'del') {
+            if (!confirm(`Excluir "${nome}" da lista? Trades que já usaram este motivo mantêm o registro.`)) return;
+            await deleteMotivoOpcao(catId, nome);
+          } else {
+            await moveMotivoOpcao(catId, nome, acao === 'up' ? -1 : 1);
+          }
+          afterMotivosChange();
+        });
+      });
+    });
+    const novo = sec.querySelector('.mm-novo');
+    const incluir = async () => {
+      if (!formatMotivoNome(novo.value)) return;
+      await addMotivoOpcao(catId, novo.value);
+      afterMotivosChange();
+      document.querySelector(`.mm-cat[data-cat="${catId}"] .mm-novo`)?.focus();
+    };
+    sec.querySelector('.mm-add-btn').addEventListener('click', incluir);
+    novo.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); incluir(); } });
+  });
+}
+
+function afterMotivosChange() {
+  renderMotivosManager();
+  if (currentDiario) {
+    const antes = JSON.stringify((currentDiario.trades || []).map((t) => t.motivos));
+    renderTrades(currentDiario.trades);
+    const depois = JSON.stringify((currentDiario.trades || []).map((t) => t.motivos));
+    if (antes !== depois) scheduleSave();
+  }
+}
+
+async function openMotivosManager() {
+  if (!motivosOpcoes) await loadMotivosOpcoes();
+  renderMotivosManager();
+  openModal('motivosManagerModal');
 }
 
 function emptyMapa() {
@@ -10670,7 +10876,7 @@ function normalizeMotivos(trade) {
   m.espacoAlvo = !!src.espacoAlvo;
   MOTIVOS_CONFIG.categorias.forEach((c) => {
     m[c.id] = Array.isArray(src[c.id])
-      ? [...new Set(src[c.id].map((o) => String(o).trim()).filter(Boolean))]
+      ? [...new Set(src[c.id].map((o) => resolveMotivo(c.id, String(o).trim())).filter(Boolean))]
       : [];
   });
   trade.motivos = m;
@@ -10765,7 +10971,8 @@ function initMapa() {
     currentDiario.mapa.passadosNota = e.target.value;
     scheduleSave();
   });
-  loadMotivosCustom();
+  loadMotivosOpcoes();
+  document.getElementById('btnMotivosManager')?.addEventListener('click', openMotivosManager);
 }
 
 document.addEventListener('DOMContentLoaded', initMapa);
@@ -10794,7 +11001,10 @@ function buildTradeMotivosField(index, trade) {
   const [setupCat, ...outras] = MOTIVOS_CONFIG.categorias;
   return `
     <div class="field trade-motivos" data-trade="${index}">
-      <label>Motivos da entrada</label>
+      <div class="motivos-head">
+        <label>Motivos da entrada</label>
+        <button type="button" class="btn btn-ghost btn-sm motivos-edit" onclick="openMotivosManager()">✎ Editar motivos</button>
+      </div>
       <div class="motivo-cat motivo-cat--req">
         <span class="motivo-cat-label"><b>✓</b> Requisitos</span>
         <div class="motivo-chips">
@@ -10837,7 +11047,7 @@ function bindMotivoCat(index, catEl) {
   input?.addEventListener('keydown', async (e) => {
     if (e.key !== 'Enter') return;
     e.preventDefault();
-    const nome = await addMotivoCustom(input.dataset.cat, input.value);
+    const nome = await addMotivoOpcao(input.dataset.cat, input.value);
     if (!nome) return;
     toggleMotivo(index, input.dataset.cat, nome, true);
     (currentDiario.trades || []).forEach((_, j) => {
