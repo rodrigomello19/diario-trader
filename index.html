@@ -3457,6 +3457,14 @@ body.modal-open { overflow: hidden; }
 .mm-empty { font-size: 0.82rem; color: var(--text-muted); font-style: italic; }
 .mm-add { display: flex; gap: 6px; }
 .mm-add input.mm-novo { flex: 1; min-width: 0; padding: 6px 10px; font-size: 0.84rem; }
+
+/* ── Histórico › Análise · gráfico em alta resolução ── */
+.history-day-card .history-day-chart.history-chart-expand { cursor: zoom-in; }
+.history-day-card .history-chart-expand .history-card-img { object-fit: contain; image-rendering: auto; }
+@media (min-width: 701px) {
+  .history-day-card .history-day-chart.history-chart-expand { height: 440px; min-height: 440px; max-height: 440px; }
+  .history-day-card .history-chart-expand .history-card-img { object-fit: contain; }
+}
 </style>
 </head>
 <body>
@@ -7746,7 +7754,7 @@ function createAnaliseDayCard(d, dateId) {
     ? 'history-day-card'
     : 'history-day-card history-day-card--empty';
 
-  article.appendChild(createChartElement(d, dateId));
+  article.appendChild(createHiresChartElement(d, dateId));
 
   const body = document.createElement('div');
   body.className = 'history-day-body';
@@ -7831,6 +7839,22 @@ function createAnaliseDayCard(d, dateId) {
   body.appendChild(actions);
   article.appendChild(body);
   return article;
+}
+
+function createHiresChartElement(d, dateId) {
+  const id = getDiarioDate(d) || dateId;
+  const chart = createChartElement(d, dateId);
+  const img = chart.querySelector('.history-card-img');
+  if (!img) return chart;
+  chart.classList.add('history-chart-expand');
+  chart.dataset.id = id;
+  chart.title = 'Clique para ver em alta resolução';
+  img.dataset.hiresId = id;
+  if (d?.graficoDia) {
+    img.src = d.graficoDia;
+    img.dataset.hiresLoaded = '1';
+  }
+  return chart;
 }
 
 function createGraficaDayCard(d, dateId) {
@@ -8297,7 +8321,7 @@ function renderHistoryGallery(allInRange, from, to, preset = 'custom', viewMode 
     });
   });
 
-  if (viewMode === 'grafica') {
+  if (viewMode === 'grafica' || viewMode === 'analise') {
     const viewerItems = daysInPeriod
       .filter(({ diario }) => diario && diarioHasChart(diario) && !isDiarioFechado(diario))
       .map(({ dateId, diario }) => ({
@@ -8519,10 +8543,6 @@ async function renderHistory() {
   }
 
   renderHistoryGallery(allInRange, from, to, preset, viewMode);
-
-  if (viewMode === 'analise') {
-    renderHistoryPatterns(getHistoryStatsDiarios(allInRange, from, to, preset, 'analise'));
-  }
 
   if (withContent.length === 0) {
     const label = document.getElementById('historyPeriodLabel');
