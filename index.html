@@ -1514,6 +1514,8 @@ input[type="text"].mc-nota {
 .mc-item select.mc-item-est { min-width: 92px; max-width: 120px; }
 .mc-item .mc-dir button { padding: 5px 9px; }
 .mc-item .mc-trade { padding: 5px 10px; }
+.mc-item .mc-del { margin-left: auto; }
+.mc-list .mc-item input[type="text"].mc-item-nota { flex: 1 1 100%; width: 100%; }
 
 .mc-item input[type="text"] {
   flex: 1 1 120px;
@@ -5164,8 +5166,8 @@ function emptyAnaliseMercadoEstrategias() {
 // ── Análise (v2): comentários + marcações do micro ciclo ──
 // Lado da operação
 const MICRO_DIRS = [
-  { id: 'compra', label: 'Compra', icon: '▲' },
-  { id: 'venda',  label: 'Venda',  icon: '▼' }
+  { id: 'compra', label: 'Compra', short: 'C', icon: '▲' },
+  { id: 'venda',  label: 'Venda',  short: 'V', icon: '▼' }
 ];
 
 // Valores antigos (direção) convertidos para o lado da operação
@@ -9728,8 +9730,9 @@ function buildDirGroup(container, value, onChange) {
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.dataset.dir = d.id;
-    btn.textContent = `${d.icon} ${d.label}`;
+    btn.textContent = `${d.icon} ${d.short}`;
     btn.title = d.label;
+    btn.setAttribute('aria-label', d.label);
     btn.classList.toggle('selected', value === d.id);
     btn.setAttribute('aria-pressed', String(value === d.id));
     btn.addEventListener('click', () => {
@@ -9864,10 +9867,6 @@ function buildMcItem(evento) {
     renderMcTape();
     scheduleSave();
   });
-  dir.querySelectorAll('button').forEach((b) => {
-    const info = microDirInfo(b.dataset.dir);
-    b.textContent = `${info.icon} ${info.label}`;
-  });
 
   const est = document.createElement('select');
   est.className = 'mc-item-est';
@@ -9897,6 +9896,7 @@ function buildMcItem(evento) {
   nota.maxLength = 240;
   nota.value = evento.nota;
   nota.placeholder = 'Nota...';
+  nota.className = 'mc-item-nota';
   nota.setAttribute('aria-label', 'Nota');
   nota.addEventListener('input', () => {
     evento.nota = nota.value;
@@ -9917,7 +9917,7 @@ function buildMcItem(evento) {
     scheduleSave();
   });
 
-  li.append(hora, dir, est, trade, nota, del);
+  li.append(hora, dir, est, trade, del, nota);
   attachQuickTimePicker(hora);
   return li;
 }
