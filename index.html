@@ -3550,7 +3550,7 @@ body.modal-open { overflow: hidden; }
 
         <nav class="tabs" role="tablist">
           <button type="button" class="tab active" data-tab="pre" role="tab">Pré-trade</button>
-          <button type="button" class="tab" data-tab="pos" role="tab">Pós-trade</button>
+          <button type="button" class="tab" data-tab="pos" role="tab">Trading</button>
           <button type="button" class="tab" data-tab="analise" role="tab">Análise</button>
         </nav>
 
@@ -3657,7 +3657,7 @@ body.modal-open { overflow: hidden; }
                 <button type="button" class="btn btn-ghost btn-sm hidden" id="btnAnaliseChartExpand" title="Ver o gráfico em alta resolução">⤢ Ampliar</button>
               </div>
               <div class="chart-view chart-view--readonly" id="analiseMercadoChartView">
-                <p class="maestria-chart-empty" id="analiseMercadoChartEmpty">Adicione o print na aba Pós-trade para analisar aqui.</p>
+                <p class="maestria-chart-empty" id="analiseMercadoChartEmpty">Adicione o print na aba Trading para analisar aqui.</p>
                 <div class="chart-preview-frame hidden" id="analiseMercadoChartPreviewFrame">
                   <img id="analiseMercadoChartPreview" class="chart-preview" alt="Gráfico do dia">
                 </div>
@@ -9934,7 +9934,7 @@ function renderMcList() {
     pending.append(`★ ${semHora.map((t) => `T${t.numero}`).join(', ')} sem horário — informe a hora `);
     const btn = document.createElement('button');
     btn.type = 'button';
-    btn.textContent = 'na aba Pós-trade';
+    btn.textContent = 'na aba Trading';
     btn.addEventListener('click', () => goToPosTrade(semHora[0].index));
     pending.append(btn, ' para aparecer na fita.');
   }
