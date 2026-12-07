@@ -3458,12 +3458,21 @@ body.modal-open { overflow: hidden; }
 .mm-add { display: flex; gap: 6px; }
 .mm-add input.mm-novo { flex: 1; min-width: 0; padding: 6px 10px; font-size: 0.84rem; }
 
-/* ── Histórico › Análise · gráfico em alta resolução ── */
+/* ── Histórico › Análise e Análise Gráfica · gráficos no mesmo tamanho ── */
 .history-day-card .history-day-chart.history-chart-expand { cursor: zoom-in; }
-.history-day-card .history-chart-expand .history-card-img { object-fit: contain; image-rendering: auto; }
+.history-day-card .history-chart-expand .history-card-img,
+.history-gallery-track--charts .history-chart-card .history-card-img {
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+  image-rendering: auto;
+}
 @media (min-width: 701px) {
-  .history-day-card .history-day-chart.history-chart-expand { height: 440px; min-height: 440px; max-height: 440px; }
-  .history-day-card .history-chart-expand .history-card-img { object-fit: contain; }
+  .history-day-card--analise { grid-template-columns: calc((100% - 24px) / 2) 1fr; }
+  .history-day-card .history-day-chart.history-chart-expand,
+  .history-gallery-track--charts .history-chart-card .history-day-chart {
+    height: 440px; min-height: 440px; max-height: 440px;
+  }
 }
 </style>
 </head>
@@ -7751,8 +7760,8 @@ function createAnaliseDayCard(d, dateId) {
   const article = document.createElement('article');
   const hasAnalise = diarioHasAnaliseRecord(d);
   article.className = hasAnalise
-    ? 'history-day-card'
-    : 'history-day-card history-day-card--empty';
+    ? 'history-day-card history-day-card--analise'
+    : 'history-day-card history-day-card--analise history-day-card--empty';
 
   article.appendChild(createHiresChartElement(d, dateId));
 
