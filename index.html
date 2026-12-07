@@ -8153,10 +8153,10 @@ function createDayCard(d, dateId, viewMode = 'trading') {
   const article = document.createElement('article');
   const hasTrading = diarioHasTradingContent(d);
   article.className = hasTrading
-    ? 'history-day-card'
-    : 'history-day-card history-day-card--empty';
+    ? 'history-day-card history-day-card--analise'
+    : 'history-day-card history-day-card--analise history-day-card--empty';
 
-  article.appendChild(createChartElement(d, dateId));
+  article.appendChild(createHiresChartElement(d, dateId));
 
   const body = document.createElement('div');
   body.className = 'history-day-body';
@@ -8351,7 +8351,7 @@ function renderHistoryGallery(allInRange, from, to, preset = 'custom', viewMode 
     });
   });
 
-  if (viewMode === 'grafica' || viewMode === 'analise') {
+  {
     const viewerItems = daysInPeriod
       .filter(({ diario }) => diario && diarioHasChart(diario) && !isDiarioFechado(diario))
       .map(({ dateId, diario }) => ({
