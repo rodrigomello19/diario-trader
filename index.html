@@ -8188,11 +8188,10 @@ function createDayCard(d, dateId, viewMode = 'trading') {
 
     const lines = [
       ['Disposição', dispLine],
-      ['Plano', (d.planoEstrategias || []).join(', ') || '—'],
       ['Resumo', `${trades.length} trade(s) · ${pts} pts`]
     ];
     if (d.intencaoDoDia?.trim()) {
-      lines.splice(2, 0, ['Intenção', escapeHtml(d.intencaoDoDia.trim())]);
+      lines.splice(1, 0, ['Intenção', escapeHtml(d.intencaoDoDia.trim())]);
     }
 
     lines.forEach(([label, value]) => {
