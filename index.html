@@ -1472,6 +1472,18 @@ input[type="text"].mc-nota {
   min-width: 0;
 }
 
+.mc-composer .mc-row input[type="text"].mc-nota { flex: 1 1 0; }
+.mc-composer .btn.mc-add-btn {
+  flex: 0 0 auto;
+  width: 44px;
+  min-width: 44px;
+  padding: 6px 0;
+  font-size: 1.5rem;
+  font-weight: 600;
+  line-height: 1;
+  justify-content: center;
+}
+
 .mc-list {
   list-style: none;
   margin: 0;
@@ -3715,7 +3727,7 @@ body.modal-open { overflow: hidden; }
                 <div class="mc-row">
                   <input type="text" id="mcNota" class="mc-nota" maxlength="240" autocomplete="off"
                     placeholder="Nota curta (opcional) — Enter adiciona">
-                  <button type="button" class="btn btn-primary" id="mcAdd">+ Adicionar marcação</button>
+                  <button type="button" class="btn btn-primary mc-add-btn" id="mcAdd" title="Adicionar marcação" aria-label="Adicionar marcação">+</button>
                 </div>
               </div>
 
