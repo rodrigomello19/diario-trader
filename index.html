@@ -3497,6 +3497,9 @@ body.modal-open { overflow: hidden; }
 }
 
 /* ── Controle de disciplina ── */
+.disc-streak { margin: 4px 0 10px; font-size: 0.9rem; font-weight: 600; color: var(--text-muted); }
+.disc-streak:empty { display: none; }
+.disc-streak--on { color: var(--warning); }
 .disciplina-card { border: 1.5px solid var(--border); border-radius: var(--radius); padding: 14px 16px; margin-bottom: 14px; background: var(--bg-card); }
 .disciplina-card.hidden, .estudo-card.hidden { display: none; }
 .disciplina-card--ok { border-color: var(--success); }
@@ -3619,6 +3622,7 @@ body.modal-open { overflow: hidden; }
             <h2>Estudo do dia</h2>
             <span id="estudoStatus" class="disc-selo disc-selo--bloq"></span>
           </div>
+          <p class="disc-streak" id="estudoStreak"></p>
           <p class="card-hint">Dia sem pregão: estude pelo menos 30 min os replays e as análises da semana.</p>
           <div class="estudo-row">
             <button type="button" class="btn btn-ghost btn-sm" data-estudo-add="-5">−5</button>
@@ -11525,6 +11529,7 @@ async function renderDisciplina() {
     card.classList.add('hidden');
     estudoCard.classList.remove('hidden');
     renderEstudoCard();
+    renderSequenciaDisciplina();
     return;
   }
   estudoCard.classList.add('hidden');
@@ -11611,11 +11616,14 @@ async function renderDisciplina() {
       <h2>Controle de disciplina</h2>
       ${selo}
     </div>
+    <p class="disc-streak"></p>
     <ol class="disc-list">${linhaPregao}${linhaEstudos}</ol>
     ${rodape}`;
   card.classList.remove('hidden');
   card.classList.toggle('disciplina-card--ok', av.liberado && !disc.descumprimento);
   card.classList.toggle('disciplina-card--bloq', !av.liberado || disc.descumprimento);
+
+  renderSequenciaDisciplina();
 
   card.querySelector('#discReleitura')?.addEventListener('change', (e) => {
     normalizeDisciplina(currentDiario).releitura = e.target.checked;
@@ -11628,6 +11636,62 @@ async function renderDisciplina() {
       if (btn.dataset.discTab) document.querySelector(`nav.tabs .tab[data-tab="${btn.dataset.discTab}"]`)?.click();
       window.scrollTo({ top: 0, behavior: 'smooth' });
     });
+  });
+}
+
+// ── Sequência de dias disciplinados ──
+// Dia disciplinado: pregão liberado sem descumprimento, ou dia sem pregão com estudo ≥ 30 min.
+// O dia de hoje só entra na conta quando cumprido; enquanto estiver pendente, não quebra a sequência.
+function diaDisciplinado(dateId, diario) {
+  if (!isDiaAberto(dateId, diario)) {
+    const disc = diario ? normalizeDisciplina(cloneDiario(diario)) : emptyDisciplina();
+    return disc.estudoMin >= DISCIPLINA_ESTUDO_MIN;
+  }
+  const disc = diario?.disciplina;
+  return !!(disc && disc.status === 'liberado' && !disc.descumprimento);
+}
+
+async function calcularSequenciaDisciplina() {
+  const map = await getDisciplinaMap();
+  const hoje = todayId();
+  let atual = 0;
+  let recorde = 0;
+  let corrida = 0;
+  for (let dia = DISCIPLINA_PRIMEIRO_DIA; dia <= hoje; dia = addDaysToDateId(dia, 1)) {
+    const d = map.get(dia) || null;
+    const ok = diaDisciplinado(dia, d);
+    if (ok) {
+      corrida++;
+    } else if (dia === hoje && !d?.disciplina?.descumprimento) {
+      // hoje ainda pendente: mantém a sequência até ontem
+    } else {
+      corrida = 0;
+    }
+    recorde = Math.max(recorde, corrida);
+  }
+  atual = corrida;
+  return { atual, recorde };
+}
+
+function textoSequencia(seq) {
+  if (!seq.atual) {
+    return seq.recorde
+      ? `Sequência zerada. Seu recorde é de ${seq.recorde} dia${seq.recorde > 1 ? 's' : ''} seguidos. Cumpra a rotina de hoje para recomeçar.`
+      : 'Cumpra a rotina de hoje para iniciar sua sequência de disciplina.';
+  }
+  const dias = `${seq.atual} dia${seq.atual > 1 ? 's' : ''} seguido${seq.atual > 1 ? 's' : ''}`;
+  const rec = seq.recorde > seq.atual ? ` · Recorde: ${seq.recorde} dias` : seq.atual > 1 ? ' · É o seu recorde' : '';
+  return `🔥 Você está há ${dias} mantendo a disciplina${rec}.`;
+}
+
+async function renderSequenciaDisciplina() {
+  const alvos = [...document.querySelectorAll('.disc-streak')];
+  if (!alvos.length) return;
+  const seq = await calcularSequenciaDisciplina();
+  const texto = textoSequencia(seq);
+  document.querySelectorAll('.disc-streak').forEach((el) => {
+    el.textContent = texto;
+    el.classList.toggle('disc-streak--on', seq.atual > 0);
   });
 }
 
@@ -11772,8 +11836,10 @@ function renderHistoryDisciplina(diarios) {
         ${row('Descumprimento', desc)}
       </tbody>
     </table>
-    <p class="hm-foot">Dias sem pregão com estudo ≥ ${DISCIPLINA_ESTUDO_MIN} min: <b>${estudoOk} de ${estudoDias}</b> · ${estudoMin} min no total</p>`;
+    <p class="hm-foot">Dias sem pregão com estudo ≥ ${DISCIPLINA_ESTUDO_MIN} min: <b>${estudoOk} de ${estudoDias}</b> · ${estudoMin} min no total</p>
+    <p class="disc-streak"></p>`;
   panel.classList.remove('hidden');
+  renderSequenciaDisciplina();
 }
 </script>
 
