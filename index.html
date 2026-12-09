@@ -3495,6 +3495,42 @@ body.modal-open { overflow: hidden; }
     height: auto; min-height: 0; max-height: none;
   }
 }
+
+/* ── Controle de disciplina ── */
+.disciplina-card { border: 1.5px solid var(--border); border-radius: var(--radius); padding: 14px 16px; margin-bottom: 14px; background: var(--bg-card); }
+.disciplina-card.hidden, .estudo-card.hidden { display: none; }
+.disciplina-card--ok { border-color: var(--success); }
+.disciplina-card--bloq { border-color: var(--danger); }
+.disc-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
+.disc-head h2 { margin: 0; font-size: 1.05rem; }
+.disc-selo { padding: 5px 12px; border-radius: 999px; font-size: 0.82rem; font-weight: 700; border: 1.5px solid; }
+.disc-selo--ok { color: var(--success); border-color: var(--success); background: var(--success-bg); }
+.disc-selo--bloq { color: var(--warning); border-color: var(--warning); background: var(--warning-bg); }
+.disc-selo--desc { color: var(--danger); border-color: var(--danger); background: var(--danger-bg); }
+.disc-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.disc-item { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 8px 10px; border-radius: var(--radius-sm); background: var(--bg-input); }
+.disc-item-main { display: flex; align-items: flex-start; gap: 10px; }
+.disc-toggle { align-items: center; cursor: pointer; }
+.disc-toggle input { width: 18px; height: 18px; accent-color: var(--success); }
+.disc-num { display: inline-flex; width: 22px; height: 22px; flex: 0 0 auto; align-items: center; justify-content: center; border-radius: 50%; background: var(--primary-light); color: var(--primary); font-size: 0.75rem; font-weight: 700; }
+.disc-checks { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.disc-check { font-size: 0.78rem; font-weight: 600; padding: 2px 9px; border-radius: 999px; border: 1px solid; }
+.disc-check--ok { color: var(--success); border-color: var(--success); background: var(--success-bg); }
+.disc-check--no { color: var(--danger); border-color: var(--danger); background: var(--danger-bg); }
+.disc-check--btn { cursor: pointer; font-family: inherit; }
+.disc-foot { margin: 10px 0 0; font-size: 0.82rem; color: var(--text-muted); }
+.disc-foot--desc { color: var(--danger); font-weight: 600; }
+.disc-muted { color: var(--text-muted); font-size: 0.8rem; font-style: italic; }
+.estudo-card { margin-bottom: 14px; }
+.estudo-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+.estudo-row input#estudoMin { width: 90px; text-align: center; font-weight: 700; font-size: 1.05rem; }
+.estudo-checks { display: flex; gap: 16px; flex-wrap: wrap; font-size: 0.88rem; }
+.estudo-checks label { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+.estudo-crono--on { border-color: var(--danger) !important; color: var(--danger) !important; }
+.disc-tag { font-size: 0.76rem; font-weight: 700; padding: 2px 8px; border-radius: 999px; }
+.disc-tag--ok { color: var(--success); background: var(--success-bg); }
+.disc-tag--bloq { color: var(--warning); background: var(--warning-bg); }
+.disc-tag--desc { color: var(--danger); background: var(--danger-bg); }
 </style>
 </head>
 <body>
@@ -3577,6 +3613,29 @@ body.modal-open { overflow: hidden; }
           <h3>Sem operação</h3>
           <p id="dayFechadoNoticeText">Sem operação neste dia — não é necessário registrar disposição, trades nem análises. Clique no cadeado para reabrir.</p>
         </div>
+
+        <div id="estudoCard" class="card estudo-card hidden">
+          <div class="disc-head">
+            <h2>Estudo do dia</h2>
+            <span id="estudoStatus" class="disc-selo disc-selo--bloq"></span>
+          </div>
+          <p class="card-hint">Dia sem pregão: estude pelo menos 30 min os replays e as análises da semana.</p>
+          <div class="estudo-row">
+            <button type="button" class="btn btn-ghost btn-sm" data-estudo-add="-5">−5</button>
+            <input type="number" id="estudoMin" min="0" max="1440" step="1" aria-label="Minutos de estudo">
+            <span>min</span>
+            <button type="button" class="btn btn-ghost btn-sm" data-estudo-add="5">+5</button>
+            <button type="button" class="btn btn-ghost btn-sm" data-estudo-add="15">+15</button>
+            <button type="button" class="btn btn-ghost btn-sm" data-estudo-add="30">+30</button>
+            <button type="button" class="btn btn-ghost btn-sm" id="estudoCronometro">▶ Iniciar cronômetro</button>
+          </div>
+          <div class="estudo-checks">
+            <label><input type="checkbox" id="estudoReplays"> Replays da semana</label>
+            <label><input type="checkbox" id="estudoAnalises"> Análises da semana</label>
+          </div>
+        </div>
+
+        <div id="disciplinaCard" class="disciplina-card hidden" aria-live="polite"></div>
 
         <nav class="tabs" role="tablist">
           <button type="button" class="tab active" data-tab="pre" role="tab">Pré-trade</button>
@@ -3793,6 +3852,7 @@ body.modal-open { overflow: hidden; }
         </div>
         <p class="history-period-label" id="historyPeriodLabel"></p>
         <div class="stats-grid stats-grid--history" id="statsGrid"></div>
+        <div class="history-patterns hidden" id="historyDisciplina"></div>
         <div class="history-patterns hidden" id="historyMotivos"></div>
         <div class="history-patterns hidden" id="historyPatterns"></div>
         <h3 class="history-gallery-title" id="historyGalleryTitle">Dias do período</h3>
@@ -4074,7 +4134,7 @@ const DIARIO_META_PAYLOAD_FIELDS = [
   'prontidao', 'scoreProntidao', 'statusOperacao', 'planoEstrategias', 'trades',
   'graficoThumb', 'hasGrafico',
   'comentarioPreTrade', 'intencaoDoDia', 'observacoes', 'comentarioGeral', 'maestria', 'analiseMercado',
-  'mapa', 'criadoEm', 'atualizadoEm'
+  'mapa', 'disciplina', 'criadoEm', 'atualizadoEm'
 ];
 
 const settingsCache = new Map();
@@ -4290,6 +4350,7 @@ function toDiarioMeta(source) {
     maestria: diario.maestria,
     analiseMercado: diario.analiseMercado,
     mapa: diario.mapa,
+    disciplina: diario.disciplina,
     criadoEm: diario.criadoEm,
     atualizadoEm: diario.atualizado_em || diario.atualizadoEm || null
   };
@@ -4323,6 +4384,7 @@ function rowToDiarioMeta(row, chartIds) {
     maestria: row.maestria,
     analiseMercado: row.analiseMercado,
     mapa: row.mapa,
+    disciplina: row.disciplina,
     criadoEm: row.criadoEm,
     atualizadoEm: row.atualizado_em || row.atualizadoEm || null
   };
@@ -5697,6 +5759,7 @@ function parseAnaliseMercadoFromCsv(contexto, minutosRaw, geral, tradesRaw, estr
     'trade_num', 'estrategia', 'pontos', 'nota', 'lado', 'hora_trade', 'falha', 'conducao',
     'aspecto_positivo', 'comentario_trade',
     'mapa_vies', 'mapa_volatilidade', 'mapa_regioes', 'aprovados_passados', 'aprovados_passados_nota',
+    'disciplina_status', 'disciplina_descumprimento', 'disciplina_releitura', 'estudo_min',
     'espaco_alvo', 'motivos_setup', 'motivos_contexto', 'motivos_fluxo', 'motivos_count', 'aprovado'
   ];
 }
@@ -5747,7 +5810,10 @@ function diariosToDataRows(diarios, headers = getCsvHeaders()) {
     });
 
     const mapaCsv = normalizeMapa(d.mapa);
-    const mapaCols = [mapaCsv.vies, mapaCsv.volatilidade, mapaCsv.regioes, mapaCsv.passados3 || '', mapaCsv.passadosNota];
+    const discCsv = normalizeDisciplina(cloneDiario(d));
+    const mapaCols = [mapaCsv.vies, mapaCsv.volatilidade, mapaCsv.regioes, mapaCsv.passados3 || '', mapaCsv.passadosNota,
+      discCsv.status, discCsv.status ? (discCsv.descumprimento ? '1' : '0') : '', discCsv.status ? (discCsv.releitura ? '1' : '0') : '',
+      discCsv.estudoMin || ''];
     const filledTrades = (d.trades || []).filter(isTradeFilled);
     if (filledTrades.length === 0) {
       rows.push([...base, ...pront, '', '', '', '', '', '', '', '', '', '', ...mapaCols, '', '', '', '', '', '']);
@@ -6345,6 +6411,13 @@ function csvRowsToDiarios(parsed) {
         passados3: get(row, 'aprovados_passados') || 0,
         passadosNota: get(row, 'aprovados_passados_nota') || ''
       });
+      diario.disciplina = {
+        status: get(row, 'disciplina_status') || '',
+        descumprimento: String(get(row, 'disciplina_descumprimento') || '') === '1',
+        releitura: String(get(row, 'disciplina_releitura') || '') === '1',
+        estudoMin: Number(get(row, 'estudo_min')) || 0
+      };
+      normalizeDisciplina(diario);
       diario.trades = [];
       byDate.set(dateId, diario);
     }
@@ -7175,6 +7248,7 @@ async function flushSave() {
 }
 
 async function loadDay(dateId) {
+  if (typeof stopEstudoCronometro === 'function') stopEstudoCronometro();
   await flushSave();
 
   let diario = await getDiario(dateId);
@@ -7753,6 +7827,16 @@ function createDiaFechadoDayCard(d, dateId) {
   p.textContent = getDiaFechadoDisplayText(d);
   content.appendChild(p);
 
+  const estudoId = getDiarioDate(d) || dateId;
+  if (estudoId >= DISCIPLINA_INICIO) {
+    const disc = normalizeDisciplina(cloneDiario(d));
+    const est = document.createElement('p');
+    est.className = 'history-day-line';
+    const ok = disc.estudoMin >= DISCIPLINA_ESTUDO_MIN;
+    est.innerHTML = `<strong>Estudo:</strong> ${disc.estudoMin} min <span class="disc-tag ${ok ? 'disc-tag--ok' : 'disc-tag--desc'}">${ok ? 'cumprido' : 'pendente'}</span>`;
+    content.appendChild(est);
+  }
+
   const hint = document.createElement('p');
   hint.className = 'history-day-comment';
   hint.textContent = 'Sem operação — disposição, trades e análises não se aplicam.';
@@ -8193,6 +8277,8 @@ function createDayCard(d, dateId, viewMode = 'trading') {
     if (d.intencaoDoDia?.trim()) {
       lines.splice(1, 0, ['Intenção', escapeHtml(d.intencaoDoDia.trim())]);
     }
+    const discTag = disciplinaLabel(d);
+    if (discTag) lines.unshift(['Disciplina', discTag]);
 
     lines.forEach(([label, value]) => {
       const p = document.createElement('p');
@@ -8534,6 +8620,7 @@ async function renderHistory() {
   setHistoryStatsVisible(showStats);
   renderHistoryPatterns([]);
   renderHistoryMotivos([]);
+  renderHistoryDisciplina([]);
 
   document.getElementById('historyGalleryTitle').textContent =
     viewMode === 'analise'
@@ -8590,6 +8677,7 @@ async function renderHistory() {
     const stats = calcStats(allInRange, from, to);
     renderStatsGrid(stats);
     renderHistoryMotivos(getHistoryStatsDiarios(allInRange, from, to, preset, 'trading'));
+    renderHistoryDisciplina(allInRange);
   }
 
   renderHistoryGallery(allInRange, from, to, preset, viewMode);
@@ -10329,6 +10417,8 @@ function updateDiaFechadoUI() {
     btn.classList.toggle('btn-fechar-dia--fechado', isFechado);
   }
 
+  if (typeof scheduleDisciplinaRefresh === 'function') scheduleDisciplinaRefresh();
+
   const noticeText = document.getElementById('dayFechadoNoticeText');
   if (noticeText) {
     noticeText.textContent = motivo
@@ -10424,6 +10514,8 @@ function populateForm(diario) {
   document.getElementById('intencaoDoDia').value = diario.intencaoDoDia || '';
   document.getElementById('comentarioGeral').value = diario.comentarioGeral || '';
   refreshIntencaoReminder();
+  normalizeDisciplina(currentDiario);
+  renderDisciplina();
 }
 
 function collectFormData() {
@@ -10452,6 +10544,7 @@ function collectFormData() {
 }
 
 function scheduleSave() {
+  if (typeof scheduleDisciplinaRefresh === 'function') scheduleDisciplinaRefresh();
   clearTimeout(saveTimer);
   setSaveStatus('Salvando...');
   saveTimer = setTimeout(() => saveCurrent(), 800);
@@ -11296,6 +11389,390 @@ function renderHistoryMotivos(diarios) {
     </p>
     <p class="hp-legend">Acerto = trades com pontos &gt; 0 sobre trades com pontuação. Setup conta quando a estratégia está definida e não é FE. Requisitos e erros de execução incluem trades sem motivos marcados.</p>
   `;
+  panel.classList.remove('hidden');
+}
+</script>
+
+  <script>
+// ── Controle de disciplina ────────────────────────────────────
+// Regra: para operar num dia de pregão é preciso
+//  1) análise do último pregão completa (gráfico + ≥1 marcação + comentário);
+//  2) releitura da análise do último pregão marcada no dia;
+//  3) estudo de ≥30 min em cada dia sem pregão desde o último pregão (sáb, dom, feriado).
+const DISCIPLINA_INICIO = '2026-12-09';        // dias de referência considerados a partir daqui
+const DISCIPLINA_PRIMEIRO_DIA = '2026-12-10';  // primeiro pregão avaliado
+const DISCIPLINA_ESTUDO_MIN = 30;
+
+function discData(dateId) {
+  const [y, m, d] = String(dateId).split('-').map(Number);
+  const dias = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
+  const dow = new Date(y, m - 1, d).getDay();
+  return `${dias[dow]} ${String(d).padStart(2, '0')}/${String(m).padStart(2, '0')}`;
+}
+
+function emptyDisciplina() {
+  return {
+    releitura: false,
+    estudoMin: 0,
+    estudoReplays: false,
+    estudoAnalises: false,
+    status: '',          // 'liberado' | 'bloqueado' (dias de pregão)
+    pendencias: [],
+    liberadoEm: '',
+    descumprimento: false,
+    avaliadoEm: ''
+  };
+}
+
+function normalizeDisciplina(diario) {
+  if (!diario) return emptyDisciplina();
+  const src = diario.disciplina && typeof diario.disciplina === 'object' ? diario.disciplina : {};
+  const d = Object.assign(emptyDisciplina(), src);
+  d.releitura = !!d.releitura;
+  d.estudoMin = Math.max(0, Math.round(Number(d.estudoMin) || 0));
+  d.estudoReplays = !!d.estudoReplays;
+  d.estudoAnalises = !!d.estudoAnalises;
+  d.status = d.status === 'liberado' || d.status === 'bloqueado' ? d.status : '';
+  d.pendencias = Array.isArray(d.pendencias) ? d.pendencias.map(String) : [];
+  d.descumprimento = !!d.descumprimento;
+  diario.disciplina = d;
+  return d;
+}
+
+function disciplinaAplicaPregao(dateId, diario) {
+  return !!dateId && dateId >= DISCIPLINA_PRIMEIRO_DIA && isDiaAberto(dateId, diario);
+}
+
+function disciplinaAplicaEstudo(dateId, diario) {
+  return !!dateId && dateId >= DISCIPLINA_INICIO && !isDiaAberto(dateId, diario);
+}
+
+function avaliarAnalisePregao(diario) {
+  const a = diario ? getAnaliseDoDia(diario) : { geral: '', eventos: [] };
+  return {
+    grafico: diarioHasChart(diario),
+    marcacao: (a.eventos || []).length >= 1,
+    comentario: !!String(a.geral || '').trim()
+  };
+}
+
+async function getDisciplinaMap() {
+  const map = new Map();
+  try {
+    const metas = await getAllDiariosMeta();
+    metas.forEach((m) => {
+      const id = getDiarioDate(m);
+      if (id) map.set(id, m);
+    });
+  } catch (err) {
+    console.warn('Disciplina: não foi possível ler os outros dias', err);
+  }
+  if (currentDiario) map.set(getDiarioDate(currentDiario), currentDiario);
+  return map;
+}
+
+async function avaliarDisciplina(dateId, diario) {
+  const map = await getDisciplinaMap();
+  const estudos = [];
+  let pregao = null;
+  let cursor = addDaysToDateId(dateId, -1);
+  for (let i = 0; i < 40 && cursor >= DISCIPLINA_INICIO; i++) {
+    const d = map.get(cursor) || null;
+    if (isDiaAberto(cursor, d)) {
+      pregao = { dateId: cursor, diario: d, ...avaliarAnalisePregao(d) };
+      break;
+    }
+    const disc = d ? normalizeDisciplina(cloneDiario(d)) : emptyDisciplina();
+    estudos.unshift({ dateId: cursor, min: disc.estudoMin, ok: disc.estudoMin >= DISCIPLINA_ESTUDO_MIN });
+    cursor = addDaysToDateId(cursor, -1);
+  }
+
+  const disc = normalizeDisciplina(diario);
+  const pendencias = [];
+  if (pregao) {
+    if (!pregao.grafico) pendencias.push(`Gráfico de ${discData(pregao.dateId)}`);
+    if (!pregao.marcacao) pendencias.push(`Marcação na análise de ${discData(pregao.dateId)}`);
+    if (!pregao.comentario) pendencias.push(`Comentário da análise de ${discData(pregao.dateId)}`);
+    if (!disc.releitura) pendencias.push('Releitura da análise anterior');
+  }
+  estudos.filter((e) => !e.ok).forEach((e) => pendencias.push(`Estudo de ${discData(e.dateId)} (${e.min}/${DISCIPLINA_ESTUDO_MIN} min)`));
+
+  return { pregao, estudos, releitura: disc.releitura, pendencias, liberado: pendencias.length === 0 };
+}
+
+// ── Renderização no dia ──
+let disciplinaRenderSeq = 0;
+let disciplinaTimer = null;
+
+function scheduleDisciplinaRefresh() {
+  clearTimeout(disciplinaTimer);
+  disciplinaTimer = setTimeout(() => renderDisciplina(), 350);
+}
+
+function disciplinaCheck(ok, label) {
+  return `<span class="disc-check ${ok ? 'disc-check--ok' : 'disc-check--no'}">${ok ? '✔' : '✕'} ${label}</span>`;
+}
+
+async function renderDisciplina() {
+  const card = document.getElementById('disciplinaCard');
+  const estudoCard = document.getElementById('estudoCard');
+  if (!card || !estudoCard || !currentDiario) return;
+  const seq = ++disciplinaRenderSeq;
+  const dateId = getDiarioDate(currentDiario);
+
+  // Dia sem pregão: card de estudo
+  if (disciplinaAplicaEstudo(dateId, currentDiario)) {
+    card.classList.add('hidden');
+    estudoCard.classList.remove('hidden');
+    renderEstudoCard();
+    return;
+  }
+  estudoCard.classList.add('hidden');
+  if (!disciplinaAplicaPregao(dateId, currentDiario)) {
+    card.classList.add('hidden');
+    return;
+  }
+
+  const av = await avaliarDisciplina(dateId, currentDiario);
+  if (seq !== disciplinaRenderSeq || getDiarioDate(currentDiario) !== dateId) return;
+
+  const disc = normalizeDisciplina(currentDiario);
+  const temTrade = countFilledTrades(currentDiario) > 0;
+  const antes = JSON.stringify([disc.status, disc.pendencias, disc.liberadoEm, disc.descumprimento]);
+  // Dias passados mantêm o status registrado no próprio dia (concluir a análise depois não libera retroativamente).
+  const congelado = dateId < todayId() && !!disc.status;
+  if (!congelado) {
+    disc.status = av.liberado ? 'liberado' : 'bloqueado';
+    disc.pendencias = av.pendencias;
+    if (av.liberado && !disc.liberadoEm) disc.liberadoEm = new Date().toISOString();
+  }
+  if (disc.status === 'bloqueado' && temTrade && !disc.liberadoEm) disc.descumprimento = true;
+  av.liberado = disc.status === 'liberado';
+  av.pendencias = disc.pendencias;
+  if (antes !== JSON.stringify([disc.status, disc.pendencias, disc.liberadoEm, disc.descumprimento])) {
+    disc.avaliadoEm = new Date().toISOString();
+    scheduleSave();
+  }
+
+  let selo;
+  if (disc.descumprimento) selo = '<span class="disc-selo disc-selo--desc">Descumprimento</span>';
+  else if (av.liberado) selo = '<span class="disc-selo disc-selo--ok">Liberado para operar</span>';
+  else selo = '<span class="disc-selo disc-selo--bloq">Não operar hoje</span>';
+
+  const p = av.pregao;
+  const linhaPregao = p ? `
+      <li class="disc-item">
+        <div class="disc-item-main">
+          <span class="disc-num">1</span>
+          <div>
+            <b>Análise do pregão de ${discData(p.dateId)}</b>
+            <div class="disc-checks">
+              ${disciplinaCheck(p.grafico, 'Gráfico')}
+              ${disciplinaCheck(p.marcacao, 'Marcação')}
+              ${disciplinaCheck(p.comentario, 'Comentário')}
+            </div>
+          </div>
+        </div>
+        <button type="button" class="btn btn-ghost btn-sm" data-disc-open="${p.dateId}" data-disc-tab="analise">Abrir análise</button>
+      </li>
+      <li class="disc-item">
+        <label class="disc-item-main disc-toggle">
+          <span class="disc-num">2</span>
+          <input type="checkbox" id="discReleitura" ${av.releitura ? 'checked' : ''}>
+          <span><b>Reli/estudei a análise do pregão anterior</b></span>
+        </label>
+        <button type="button" class="btn btn-ghost btn-sm" data-disc-open="${p.dateId}" data-disc-tab="analise">Reler</button>
+      </li>` : `
+      <li class="disc-item"><span class="disc-muted">Sem pregão anterior desde o início do controle.</span></li>`;
+
+  const linhaEstudos = av.estudos.length ? `
+      <li class="disc-item">
+        <div class="disc-item-main">
+          <span class="disc-num">3</span>
+          <div>
+            <b>Estudo nos dias sem pregão (mín. ${DISCIPLINA_ESTUDO_MIN} min cada)</b>
+            <div class="disc-checks">
+              ${av.estudos.map((e) => `<button type="button" class="disc-check disc-check--btn ${e.ok ? 'disc-check--ok' : 'disc-check--no'}" data-disc-open="${e.dateId}">${e.ok ? '✔' : '✕'} ${discData(e.dateId)} · ${e.min} min</button>`).join('')}
+            </div>
+          </div>
+        </div>
+      </li>` : '';
+
+  let rodape = '';
+  if (disc.descumprimento) {
+    rodape = '<p class="disc-foot disc-foot--desc">Houve trade com a disciplina pendente. O dia fica registrado como descumprimento da regra.</p>';
+  } else if (!av.liberado) {
+    rodape = `<p class="disc-foot">Pendente${congelado ? ' no dia' : ''}: ${av.pendencias.map(escapeHtml).join(' · ')}. Sem operação ${congelado ? 'neste dia' : 'hoje'} pela regra de disciplina; a análise e o gráfico do dia continuam liberados.</p>`;
+  }
+  if (congelado) rodape += '<p class="disc-foot disc-muted">Status registrado no próprio dia.</p>';
+
+  card.innerHTML = `
+    <div class="disc-head">
+      <h2>Controle de disciplina</h2>
+      ${selo}
+    </div>
+    <ol class="disc-list">${linhaPregao}${linhaEstudos}</ol>
+    ${rodape}`;
+  card.classList.remove('hidden');
+  card.classList.toggle('disciplina-card--ok', av.liberado && !disc.descumprimento);
+  card.classList.toggle('disciplina-card--bloq', !av.liberado || disc.descumprimento);
+
+  card.querySelector('#discReleitura')?.addEventListener('change', (e) => {
+    normalizeDisciplina(currentDiario).releitura = e.target.checked;
+    scheduleSave();
+    renderDisciplina();
+  });
+  card.querySelectorAll('[data-disc-open]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      await loadDay(btn.dataset.discOpen);
+      if (btn.dataset.discTab) document.querySelector(`nav.tabs .tab[data-tab="${btn.dataset.discTab}"]`)?.click();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+  });
+}
+
+// ── Estudo (dias sem pregão) ──
+let estudoCronometro = null; // { dateId, inicio }
+let estudoCronometroTick = null;
+
+function renderEstudoCard() {
+  const disc = normalizeDisciplina(currentDiario);
+  const ok = disc.estudoMin >= DISCIPLINA_ESTUDO_MIN;
+  const min = document.getElementById('estudoMin');
+  if (min && document.activeElement !== min) min.value = disc.estudoMin;
+  document.getElementById('estudoReplays').checked = disc.estudoReplays;
+  document.getElementById('estudoAnalises').checked = disc.estudoAnalises;
+  const status = document.getElementById('estudoStatus');
+  status.className = `disc-selo ${ok ? 'disc-selo--ok' : 'disc-selo--bloq'}`;
+  status.textContent = ok ? 'Estudo cumprido' : `Faltam ${DISCIPLINA_ESTUDO_MIN - disc.estudoMin} min`;
+  updateEstudoCronometroLabel();
+}
+
+function setEstudoMin(valor) {
+  const disc = normalizeDisciplina(currentDiario);
+  disc.estudoMin = Math.max(0, Math.min(1440, Math.round(Number(valor) || 0)));
+  renderEstudoCard();
+  scheduleSave();
+}
+
+function updateEstudoCronometroLabel() {
+  const btn = document.getElementById('estudoCronometro');
+  if (!btn) return;
+  const ativo = estudoCronometro && currentDiario && estudoCronometro.dateId === getDiarioDate(currentDiario);
+  if (!ativo) {
+    btn.textContent = '▶ Iniciar cronômetro';
+    btn.classList.remove('estudo-crono--on');
+    return;
+  }
+  const seg = Math.floor((Date.now() - estudoCronometro.inicio) / 1000);
+  const mm = String(Math.floor(seg / 60)).padStart(2, '0');
+  const ss = String(seg % 60).padStart(2, '0');
+  btn.textContent = `■ Parar · ${mm}:${ss}`;
+  btn.classList.add('estudo-crono--on');
+}
+
+function stopEstudoCronometro() {
+  if (!estudoCronometro) return;
+  const minutos = Math.round((Date.now() - estudoCronometro.inicio) / 60000);
+  const dateId = estudoCronometro.dateId;
+  estudoCronometro = null;
+  clearInterval(estudoCronometroTick);
+  if (currentDiario && getDiarioDate(currentDiario) === dateId && minutos > 0) {
+    setEstudoMin(normalizeDisciplina(currentDiario).estudoMin + minutos);
+  }
+  updateEstudoCronometroLabel();
+}
+
+function initDisciplina() {
+  document.getElementById('estudoMin')?.addEventListener('change', (e) => setEstudoMin(e.target.value));
+  document.querySelectorAll('[data-estudo-add]').forEach((btn) => {
+    btn.addEventListener('click', () => setEstudoMin(normalizeDisciplina(currentDiario).estudoMin + Number(btn.dataset.estudoAdd)));
+  });
+  ['estudoReplays', 'estudoAnalises'].forEach((id) => {
+    document.getElementById(id)?.addEventListener('change', (e) => {
+      normalizeDisciplina(currentDiario)[id] = e.target.checked;
+      scheduleSave();
+    });
+  });
+  document.getElementById('estudoCronometro')?.addEventListener('click', () => {
+    if (estudoCronometro) {
+      stopEstudoCronometro();
+      return;
+    }
+    if (!currentDiario) return;
+    estudoCronometro = { dateId: getDiarioDate(currentDiario), inicio: Date.now() };
+    estudoCronometroTick = setInterval(updateEstudoCronometroLabel, 1000);
+    updateEstudoCronometroLabel();
+  });
+}
+
+document.addEventListener('DOMContentLoaded', initDisciplina);
+
+// ── Histórico ──
+function disciplinaLabel(d) {
+  const disc = d?.disciplina;
+  if (!disc || !disc.status) return '';
+  if (disc.descumprimento) return '<span class="disc-tag disc-tag--desc">Descumprimento</span>';
+  if (disc.status === 'liberado') return '<span class="disc-tag disc-tag--ok">Liberado</span>';
+  return '<span class="disc-tag disc-tag--bloq">Não operar (cumprido)</span>';
+}
+
+function renderHistoryDisciplina(diarios) {
+  const panel = document.getElementById('historyDisciplina');
+  if (!panel) return;
+  const g = () => ({ dias: 0, trades: 0, comPts: 0, gain: 0, pts: 0 });
+  const liberado = g();
+  const bloqueado = g();
+  const desc = g();
+  let estudoDias = 0;
+  let estudoOk = 0;
+  let estudoMin = 0;
+
+  (diarios || []).forEach((d) => {
+    if (!d) return;
+    const id = getDiarioDate(d);
+    if (isDiarioFechado(d)) {
+      if (id >= DISCIPLINA_INICIO) {
+        const disc = normalizeDisciplina(cloneDiario(d));
+        estudoDias++;
+        estudoMin += disc.estudoMin;
+        if (disc.estudoMin >= DISCIPLINA_ESTUDO_MIN) estudoOk++;
+      }
+      return;
+    }
+    const disc = d.disciplina;
+    if (!disc || !disc.status) return;
+    const grupo = disc.descumprimento ? desc : disc.status === 'liberado' ? liberado : bloqueado;
+    grupo.dias++;
+    (d.trades || []).filter(isTradeFilled).forEach((t) => {
+      grupo.trades++;
+      const p = Number(t.pontos);
+      if (t.pontos !== null && t.pontos !== '' && Number.isFinite(p)) {
+        grupo.comPts++;
+        grupo.pts += p;
+        if (p > 0) grupo.gain++;
+      }
+    });
+  });
+
+  if (!liberado.dias && !bloqueado.dias && !desc.dias && !estudoDias) {
+    panel.classList.add('hidden');
+    panel.innerHTML = '';
+    return;
+  }
+  const fmt = (v) => (Math.round(v * 100) / 100).toLocaleString('pt-BR');
+  const row = (label, st) => `<tr><th>${label}</th><td>${st.dias}</td><td>${st.trades}</td><td>${st.comPts ? `${Math.round((st.gain / st.comPts) * 100)}%` : '—'}</td><td class="${st.pts > 0 ? 'hm-pos' : st.pts < 0 ? 'hm-neg' : ''}">${st.trades ? fmt(st.pts) : '—'}</td></tr>`;
+  panel.innerHTML = `
+    <div class="hp-head"><h4>Controle de disciplina<small>a partir de ${formatDateBR(DISCIPLINA_PRIMEIRO_DIA)}</small></h4></div>
+    <table class="hm-table">
+      <thead><tr><th></th><th>Dias</th><th>Trades</th><th>Acerto</th><th>Pontos</th></tr></thead>
+      <tbody>
+        ${row('Liberado', liberado)}
+        ${row('Não operar (cumprido)', bloqueado)}
+        ${row('Descumprimento', desc)}
+      </tbody>
+    </table>
+    <p class="hm-foot">Dias sem pregão com estudo ≥ ${DISCIPLINA_ESTUDO_MIN} min: <b>${estudoOk} de ${estudoDias}</b> · ${estudoMin} min no total</p>`;
   panel.classList.remove('hidden');
 }
 </script>
