@@ -3534,6 +3534,44 @@ body.modal-open { overflow: hidden; }
 .disc-tag--ok { color: var(--success); background: var(--success-bg); }
 .disc-tag--bloq { color: var(--warning); background: var(--warning-bg); }
 .disc-tag--desc { color: var(--danger); background: var(--danger-bg); }
+
+/* ── Disciplina: barra fixa, aba, desafios, dias ── */
+.disc-bar { position: sticky; top: 0; z-index: 30; display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  padding: 10px 14px; margin-bottom: 14px; border-radius: var(--radius); border: 1.5px solid var(--border);
+  background: var(--bg-card); box-shadow: var(--shadow); }
+.disc-bar.hidden { display: none; }
+.disc-bar-titulo { font-size: 0.92rem; }
+.disc-bar .disc-streak { margin: 0; flex: 1; min-width: 200px; }
+.main-content--fechado #tab-disciplina { display: block !important; }
+.main-content--fechado #tab-disciplina #discRegrasCard { display: none; }
+.disc-item--atraso { border: 1px solid var(--danger); }
+.desafios { list-style: none; margin: 0 0 14px; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.desafio { padding: 10px 12px; border-radius: var(--radius-sm); background: var(--bg-input); border: 1px solid var(--border); }
+.desafio-head { display: flex; justify-content: space-between; gap: 10px; }
+.desafio-head small { display: block; color: var(--text-muted); font-size: 0.78rem; margin-top: 2px; }
+.desafio-acoes { display: flex; gap: 4px; }
+.desafio-barra { height: 6px; border-radius: 999px; background: var(--border); margin: 8px 0; overflow: hidden; }
+.desafio-barra span { display: block; height: 100%; background: var(--success); }
+.desafio-foot { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 0.85rem; }
+.desafio-marca { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.chip.desafio-ok { background: var(--success-bg); border-color: var(--success); color: var(--success); }
+.chip.desafio-falha { background: var(--danger-bg); border-color: var(--danger); color: var(--danger); }
+.desafio-form { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.desafio-form input#desafioNome { flex: 1 1 240px; min-width: 0; }
+.desafio-campo { display: inline-flex; align-items: center; gap: 6px; font-size: 0.82rem; color: var(--text-muted); }
+.desafio-campo input { width: auto; }
+.desafio-campo input#desafioDias { width: 80px; }
+.dd-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: 6px; margin-bottom: 8px; }
+.dd-cell { display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 6px 2px; border-radius: var(--radius-sm);
+  border: 1.5px solid var(--border); background: var(--bg-input); color: var(--text); cursor: pointer; font-family: inherit; font-size: 0.72rem; }
+.dd-cell b { font-size: 0.82rem; }
+.dd-cell i { font-style: normal; font-weight: 700; }
+.dd-cell--ok { border-color: var(--success); background: var(--success-bg); }
+.dd-cell--ok i { color: var(--success); }
+.dd-cell--no { border-color: var(--danger); background: var(--danger-bg); }
+.dd-cell--no i { color: var(--danger); }
+.dd-cell--hoje { border-style: dashed; }
+.dd-cell--off span { color: #8b5cf6; }
 </style>
 </head>
 <body>
@@ -3611,6 +3649,13 @@ body.modal-open { overflow: hidden; }
       </aside>
 
       <div class="main-content" id="mainContent">
+        <div id="disciplinaBar" class="disc-bar hidden" aria-live="polite">
+          <b class="disc-bar-titulo">Controle de disciplina</b>
+          <span id="disciplinaBarSelo"></span>
+          <span class="disc-streak"></span>
+          <button type="button" class="btn btn-ghost btn-sm" id="disciplinaBarDetalhes">Detalhes</button>
+        </div>
+
         <div id="dayFechadoNotice" class="day-fechado-notice hidden" aria-live="polite">
           <div class="day-fechado-notice-icon" aria-hidden="true">🔒</div>
           <h3>Sem operação</h3>
@@ -3622,7 +3667,6 @@ body.modal-open { overflow: hidden; }
             <h2>Estudo do dia</h2>
             <span id="estudoStatus" class="disc-selo disc-selo--bloq"></span>
           </div>
-          <p class="disc-streak" id="estudoStreak"></p>
           <p class="card-hint">Dia sem pregão: estude pelo menos 30 min os replays e as análises da semana.</p>
           <div class="estudo-row">
             <button type="button" class="btn btn-ghost btn-sm" data-estudo-add="-5">−5</button>
@@ -3639,12 +3683,11 @@ body.modal-open { overflow: hidden; }
           </div>
         </div>
 
-        <div id="disciplinaCard" class="disciplina-card hidden" aria-live="polite"></div>
-
         <nav class="tabs" role="tablist">
           <button type="button" class="tab active" data-tab="pre" role="tab">Pré-trade</button>
           <button type="button" class="tab" data-tab="pos" role="tab">Trading</button>
           <button type="button" class="tab" data-tab="analise" role="tab">Análise</button>
+          <button type="button" class="tab" data-tab="disciplina" role="tab">Disciplina</button>
         </nav>
 
         <main>
@@ -3743,6 +3786,30 @@ body.modal-open { overflow: hidden; }
           </section>
 
           <!-- ANÁLISE -->
+          <section id="tab-disciplina" class="tab-panel">
+            <div class="card" id="discRegrasCard"></div>
+
+            <div class="card">
+              <h2>Desafios pessoais</h2>
+              <p class="card-hint">Itens de disciplina para registro e acompanhamento. Não bloqueiam o trading.</p>
+              <div id="discDesafiosLista"></div>
+              <div class="desafio-form">
+                <input type="text" id="desafioNome" maxlength="80" autocomplete="off" placeholder="Ex.: Banho gelado, Dieta sem carboidratos, Sem redes sociais">
+                <label class="desafio-campo">Dias <input type="number" id="desafioDias" min="1" max="3650" placeholder="21"></label>
+                <label class="desafio-campo">Início <input type="date" id="desafioInicio"></label>
+                <button type="button" class="btn btn-primary btn-sm" id="desafioSalvar">Incluir desafio</button>
+                <button type="button" class="btn btn-ghost btn-sm hidden" id="desafioCancelar">Cancelar</button>
+              </div>
+            </div>
+
+            <div class="card">
+              <h2>Dias de disciplina</h2>
+              <p class="card-hint" id="discDiasResumo"></p>
+              <div class="dd-grid" id="discDiasGrid"></div>
+              <p class="hp-legend">✔ disciplinado · ✕ rotina incompleta, descumprimento ou estudo abaixo de 30 min · … hoje pendente. Dias em roxo: sem pregão. Clique para abrir o dia.</p>
+            </div>
+          </section>
+
           <section id="tab-analise" class="tab-panel">
             <div class="card">
               <div class="card-head-row">
@@ -11424,7 +11491,8 @@ function emptyDisciplina() {
     pendencias: [],
     liberadoEm: '',
     descumprimento: false,
-    avaliadoEm: ''
+    avaliadoEm: '',
+    desafios: {}
   };
 }
 
@@ -11439,6 +11507,11 @@ function normalizeDisciplina(diario) {
   d.status = d.status === 'liberado' || d.status === 'bloqueado' ? d.status : '';
   d.pendencias = Array.isArray(d.pendencias) ? d.pendencias.map(String) : [];
   d.descumprimento = !!d.descumprimento;
+  const marcas = {};
+  if (d.desafios && typeof d.desafios === 'object') {
+    Object.entries(d.desafios).forEach(([k, v]) => { if (v === true || v === false) marcas[k] = v; });
+  }
+  d.desafios = marcas;
   diario.disciplina = d;
   return d;
 }
@@ -11477,22 +11550,30 @@ async function getDisciplinaMap() {
 
 async function avaliarDisciplina(dateId, diario) {
   const map = await getDisciplinaMap();
-  const estudos = [];
+  const atrasadas = [];  // pendências de dias anteriores ao último pregão
+  const estudos = [];    // dias sem pregão desde o último pregão
   let pregao = null;
-  let cursor = addDaysToDateId(dateId, -1);
-  for (let i = 0; i < 40 && cursor >= DISCIPLINA_INICIO; i++) {
-    const d = map.get(cursor) || null;
-    if (isDiaAberto(cursor, d)) {
-      pregao = { dateId: cursor, diario: d, ...avaliarAnalisePregao(d) };
-      break;
+  for (let dia = DISCIPLINA_INICIO; dia < dateId; dia = addDaysToDateId(dia, 1)) {
+    const d = map.get(dia) || null;
+    if (isDiaAberto(dia, d)) {
+      if (pregao) {
+        const faltas = [];
+        if (!pregao.grafico) faltas.push('gráfico');
+        if (!pregao.marcacao) faltas.push('marcação');
+        if (!pregao.comentario) faltas.push('comentário');
+        if (faltas.length) atrasadas.push({ dateId: pregao.dateId, tipo: 'analise', texto: `Análise de ${discData(pregao.dateId)}: falta ${faltas.join(', ')}` });
+      }
+      estudos.filter((e) => !e.ok).forEach((e) => atrasadas.push({ dateId: e.dateId, tipo: 'estudo', texto: `Estudo de ${discData(e.dateId)} (${e.min}/${DISCIPLINA_ESTUDO_MIN} min)` }));
+      estudos.length = 0;
+      pregao = { dateId: dia, diario: d, ...avaliarAnalisePregao(d) };
+    } else {
+      const disc = d ? normalizeDisciplina(cloneDiario(d)) : emptyDisciplina();
+      estudos.push({ dateId: dia, min: disc.estudoMin, ok: disc.estudoMin >= DISCIPLINA_ESTUDO_MIN });
     }
-    const disc = d ? normalizeDisciplina(cloneDiario(d)) : emptyDisciplina();
-    estudos.unshift({ dateId: cursor, min: disc.estudoMin, ok: disc.estudoMin >= DISCIPLINA_ESTUDO_MIN });
-    cursor = addDaysToDateId(cursor, -1);
   }
 
   const disc = normalizeDisciplina(diario);
-  const pendencias = [];
+  const pendencias = atrasadas.map((a) => a.texto);
   if (pregao) {
     if (!pregao.grafico) pendencias.push(`Gráfico de ${discData(pregao.dateId)}`);
     if (!pregao.marcacao) pendencias.push(`Marcação na análise de ${discData(pregao.dateId)}`);
@@ -11501,10 +11582,10 @@ async function avaliarDisciplina(dateId, diario) {
   }
   estudos.filter((e) => !e.ok).forEach((e) => pendencias.push(`Estudo de ${discData(e.dateId)} (${e.min}/${DISCIPLINA_ESTUDO_MIN} min)`));
 
-  return { pregao, estudos, releitura: disc.releitura, pendencias, liberado: pendencias.length === 0 };
+  return { pregao, estudos, atrasadas, releitura: disc.releitura, pendencias, liberado: pendencias.length === 0 };
 }
 
-// ── Renderização no dia ──
+// ── Renderização ──
 let disciplinaRenderSeq = 0;
 let disciplinaTimer = null;
 
@@ -11517,24 +11598,58 @@ function disciplinaCheck(ok, label) {
   return `<span class="disc-check ${ok ? 'disc-check--ok' : 'disc-check--no'}">${ok ? '✔' : '✕'} ${label}</span>`;
 }
 
+function abrirDiaDisciplina(dateId, tab) {
+  return loadDay(dateId).then(() => {
+    if (tab) activateAppTab(tab);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  });
+}
+
+function bindDiscLinks(root) {
+  root.querySelectorAll('[data-disc-open]').forEach((btn) => {
+    btn.addEventListener('click', () => abrirDiaDisciplina(btn.dataset.discOpen, btn.dataset.discTab || ''));
+  });
+}
+
+function renderDisciplinaBar({ visivel, selo }) {
+  const bar = document.getElementById('disciplinaBar');
+  if (!bar) return;
+  bar.classList.toggle('hidden', !visivel);
+  if (!visivel) return;
+  document.getElementById('disciplinaBarSelo').innerHTML = selo;
+}
+
 async function renderDisciplina() {
-  const card = document.getElementById('disciplinaCard');
   const estudoCard = document.getElementById('estudoCard');
-  if (!card || !estudoCard || !currentDiario) return;
+  const regras = document.getElementById('discRegrasCard');
+  if (!estudoCard || !regras || !currentDiario) return;
   const seq = ++disciplinaRenderSeq;
   const dateId = getDiarioDate(currentDiario);
 
-  // Dia sem pregão: card de estudo
+  renderDesafios();
+
+  // Dia sem pregão: estudo
   if (disciplinaAplicaEstudo(dateId, currentDiario)) {
-    card.classList.add('hidden');
     estudoCard.classList.remove('hidden');
     renderEstudoCard();
+    const disc = normalizeDisciplina(currentDiario);
+    const ok = disc.estudoMin >= DISCIPLINA_ESTUDO_MIN;
+    renderDisciplinaBar({
+      visivel: true,
+      selo: `<span class="disc-selo ${ok ? 'disc-selo--ok' : 'disc-selo--bloq'}">Sem pregão · estudo ${disc.estudoMin}/${DISCIPLINA_ESTUDO_MIN} min</span>`
+    });
+    regras.innerHTML = '<h2>Regras principais</h2><p class="disc-muted">Dia sem pregão: registre o estudo do dia no card acima.</p>';
     renderSequenciaDisciplina();
+    renderDiasDisciplina();
     return;
   }
   estudoCard.classList.add('hidden');
+
   if (!disciplinaAplicaPregao(dateId, currentDiario)) {
-    card.classList.add('hidden');
+    renderDisciplinaBar({ visivel: false });
+    regras.innerHTML = `<h2>Regras principais</h2><p class="disc-muted">O controle de disciplina começa em ${discData(DISCIPLINA_PRIMEIRO_DIA)}.</p>`;
+    renderSequenciaDisciplina();
+    renderDiasDisciplina();
     return;
   }
 
@@ -11544,7 +11659,7 @@ async function renderDisciplina() {
   const disc = normalizeDisciplina(currentDiario);
   const temTrade = countFilledTrades(currentDiario) > 0;
   const antes = JSON.stringify([disc.status, disc.pendencias, disc.liberadoEm, disc.descumprimento]);
-  // Dias passados mantêm o status registrado no próprio dia (concluir a análise depois não libera retroativamente).
+  // Dias passados mantêm o status registrado no próprio dia.
   const congelado = dateId < todayId() && !!disc.status;
   if (!congelado) {
     disc.status = av.liberado ? 'liberado' : 'bloqueado';
@@ -11552,8 +11667,7 @@ async function renderDisciplina() {
     if (av.liberado && !disc.liberadoEm) disc.liberadoEm = new Date().toISOString();
   }
   if (disc.status === 'bloqueado' && temTrade && !disc.liberadoEm) disc.descumprimento = true;
-  av.liberado = disc.status === 'liberado';
-  av.pendencias = disc.pendencias;
+  const liberado = disc.status === 'liberado';
   if (antes !== JSON.stringify([disc.status, disc.pendencias, disc.liberadoEm, disc.descumprimento])) {
     disc.avaliadoEm = new Date().toISOString();
     scheduleSave();
@@ -11561,11 +11675,28 @@ async function renderDisciplina() {
 
   let selo;
   if (disc.descumprimento) selo = '<span class="disc-selo disc-selo--desc">Descumprimento</span>';
-  else if (av.liberado) selo = '<span class="disc-selo disc-selo--ok">Liberado para operar</span>';
+  else if (liberado) selo = '<span class="disc-selo disc-selo--ok">Liberado para operar</span>';
   else selo = '<span class="disc-selo disc-selo--bloq">Não operar hoje</span>';
+  renderDisciplinaBar({ visivel: true, selo });
 
   const p = av.pregao;
-  const linhaPregao = p ? `
+  const itens = [];
+  if (av.atrasadas.length) {
+    itens.push(`
+      <li class="disc-item disc-item--atraso">
+        <div class="disc-item-main">
+          <span class="disc-num">!</span>
+          <div>
+            <b>Pendências anteriores</b>
+            <div class="disc-checks">
+              ${av.atrasadas.map((a) => `<button type="button" class="disc-check disc-check--btn disc-check--no" data-disc-open="${a.dateId}" data-disc-tab="${a.tipo === 'analise' ? 'analise' : ''}">✕ ${escapeHtml(a.texto)}</button>`).join('')}
+            </div>
+          </div>
+        </div>
+      </li>`);
+  }
+  if (p) {
+    itens.push(`
       <li class="disc-item">
         <div class="disc-item-main">
           <span class="disc-num">1</span>
@@ -11587,10 +11718,10 @@ async function renderDisciplina() {
           <span><b>Reli/estudei a análise do pregão anterior</b></span>
         </label>
         <button type="button" class="btn btn-ghost btn-sm" data-disc-open="${p.dateId}" data-disc-tab="analise">Reler</button>
-      </li>` : `
-      <li class="disc-item"><span class="disc-muted">Sem pregão anterior desde o início do controle.</span></li>`;
-
-  const linhaEstudos = av.estudos.length ? `
+      </li>`);
+  }
+  if (av.estudos.length) {
+    itens.push(`
       <li class="disc-item">
         <div class="disc-item-main">
           <span class="disc-num">3</span>
@@ -11601,43 +11732,241 @@ async function renderDisciplina() {
             </div>
           </div>
         </div>
-      </li>` : '';
+      </li>`);
+  }
 
   let rodape = '';
   if (disc.descumprimento) {
     rodape = '<p class="disc-foot disc-foot--desc">Houve trade com a disciplina pendente. O dia fica registrado como descumprimento da regra.</p>';
-  } else if (!av.liberado) {
-    rodape = `<p class="disc-foot">Pendente${congelado ? ' no dia' : ''}: ${av.pendencias.map(escapeHtml).join(' · ')}. Sem operação ${congelado ? 'neste dia' : 'hoje'} pela regra de disciplina; a análise e o gráfico do dia continuam liberados.</p>`;
+  } else if (!liberado) {
+    rodape = `<p class="disc-foot">Pendente${congelado ? ' no dia' : ''}: ${disc.pendencias.map(escapeHtml).join(' · ')}. Enquanto houver pendência, não há liberação para operar. A análise e o gráfico do dia continuam abertos.</p>`;
   }
   if (congelado) rodape += '<p class="disc-foot disc-muted">Status registrado no próprio dia.</p>';
 
-  card.innerHTML = `
-    <div class="disc-head">
-      <h2>Controle de disciplina</h2>
-      ${selo}
-    </div>
-    <p class="disc-streak"></p>
-    <ol class="disc-list">${linhaPregao}${linhaEstudos}</ol>
+  regras.innerHTML = `
+    <div class="disc-head"><h2>Regras principais</h2>${selo}</div>
+    <ol class="disc-list">${itens.join('') || '<li class="disc-item"><span class="disc-muted">Nenhuma regra pendente.</span></li>'}</ol>
     ${rodape}`;
-  card.classList.remove('hidden');
-  card.classList.toggle('disciplina-card--ok', av.liberado && !disc.descumprimento);
-  card.classList.toggle('disciplina-card--bloq', !av.liberado || disc.descumprimento);
-
   renderSequenciaDisciplina();
+    renderDiasDisciplina();
 
-  card.querySelector('#discReleitura')?.addEventListener('change', (e) => {
+  regras.querySelector('#discReleitura')?.addEventListener('change', (e) => {
     normalizeDisciplina(currentDiario).releitura = e.target.checked;
     scheduleSave();
     renderDisciplina();
   });
-  card.querySelectorAll('[data-disc-open]').forEach((btn) => {
-    btn.addEventListener('click', async () => {
-      await loadDay(btn.dataset.discOpen);
-      if (btn.dataset.discTab) document.querySelector(`nav.tabs .tab[data-tab="${btn.dataset.discTab}"]`)?.click();
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+  bindDiscLinks(regras);
+}
+
+// ── Desafios pessoais (registro, não bloqueiam o trading) ──
+const DESAFIOS_KEY = 'disciplina_desafios';
+let desafiosLista = null;
+let desafioEditando = null;
+
+async function loadDesafios() {
+  try {
+    const raw = parseSettingJson(await getSetting(DESAFIOS_KEY), null);
+    desafiosLista = Array.isArray(raw?.itens) ? raw.itens.map(normalizeDesafio).filter(Boolean) : [];
+  } catch (err) {
+    console.warn('Desafios não carregados:', err);
+    desafiosLista = desafiosLista || [];
+  }
+  renderDesafios();
+}
+
+function normalizeDesafio(d) {
+  if (!d || typeof d !== 'object') return null;
+  const nome = String(d.nome || '').trim();
+  const dias = Math.max(1, Math.min(3650, Math.round(Number(d.dias) || 0)));
+  const inicio = /^\d{4}-\d{2}-\d{2}$/.test(d.inicio || '') ? d.inicio : todayId();
+  if (!nome) return null;
+  return { id: String(d.id || `d${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`), nome, dias, inicio, criadoEm: d.criadoEm || new Date().toISOString() };
+}
+
+async function saveDesafios() {
+  await setSetting(DESAFIOS_KEY, { v: 1, itens: desafiosLista || [] });
+}
+
+function desafioFim(d) {
+  return addDaysToDateId(d.inicio, d.dias - 1);
+}
+
+function desafioMarcas(diario) {
+  const disc = diario?.disciplina;
+  return disc && disc.desafios && typeof disc.desafios === 'object' ? disc.desafios : {};
+}
+
+async function progressoDesafio(d) {
+  const map = await getDisciplinaMap();
+  const hoje = todayId();
+  const fim = desafioFim(d);
+  let cumpridos = 0;
+  let falhas = 0;
+  for (let dia = d.inicio; dia <= fim && dia <= hoje; dia = addDaysToDateId(dia, 1)) {
+    const marca = desafioMarcas(map.get(dia))[d.id];
+    if (marca === true) cumpridos++;
+    else if (dia < hoje || marca === false) falhas++;
+  }
+  const status = hoje < d.inicio ? 'agendado' : hoje > fim ? 'concluido' : 'andamento';
+  return { cumpridos, falhas, fim, status };
+}
+
+async function renderDesafios() {
+  const lista = document.getElementById('discDesafiosLista');
+  if (!lista || !currentDiario) return;
+  if (desafiosLista === null) { lista.innerHTML = '<p class="disc-muted">Carregando…</p>'; return; }
+  const dia = getDiarioDate(currentDiario);
+  const marcas = desafioMarcas(currentDiario);
+  if (!desafiosLista.length) {
+    lista.innerHTML = '<p class="disc-muted">Nenhum desafio criado. Use o formulário abaixo para incluir um.</p>';
+    return;
+  }
+  const blocos = await Promise.all(desafiosLista.map(async (d) => {
+    const pr = await progressoDesafio(d);
+    const noPeriodo = dia >= d.inicio && dia <= pr.fim;
+    const marca = marcas[d.id];
+    const pct = Math.round((pr.cumpridos / d.dias) * 100);
+    const statusTxt = { agendado: 'Agendado', andamento: 'Em andamento', concluido: 'Concluído' }[pr.status];
+    return `
+      <li class="desafio" data-id="${d.id}">
+        <div class="desafio-head">
+          <div>
+            <b>${escapeHtml(d.nome)}</b>
+            <small>${discData(d.inicio)} → ${discData(pr.fim)} · ${d.dias} dia${d.dias > 1 ? 's' : ''} · ${statusTxt}</small>
+          </div>
+          <div class="desafio-acoes">
+            <button type="button" class="mm-btn" data-desafio-acao="editar" title="Editar">✎</button>
+            <button type="button" class="mm-btn mm-btn--del" data-desafio-acao="excluir" title="Excluir">✕</button>
+          </div>
+        </div>
+        <div class="desafio-barra"><span style="width:${Math.min(100, pct)}%"></span></div>
+        <div class="desafio-foot">
+          <span><b>${pr.cumpridos}/${d.dias}</b> dias cumpridos${pr.falhas ? ` · <span class="hm-neg">${pr.falhas} falha${pr.falhas > 1 ? 's' : ''}</span>` : ''}</span>
+          ${noPeriodo ? `
+            <span class="desafio-marca">
+              <span class="disc-muted">${dia === todayId() ? 'Hoje' : discData(dia)}:</span>
+              <button type="button" class="chip chip-sm ${marca === true ? 'selected desafio-ok' : ''}" data-desafio-marca="true">✔ Cumpri</button>
+              <button type="button" class="chip chip-sm ${marca === false ? 'selected desafio-falha' : ''}" data-desafio-marca="false">✕ Não cumpri</button>
+            </span>` : ''}
+        </div>
+      </li>`;
+  }));
+  if (getDiarioDate(currentDiario) !== dia) return;
+  lista.innerHTML = `<ul class="desafios">${blocos.join('')}</ul>`;
+
+  lista.querySelectorAll('.desafio').forEach((li) => {
+    const id = li.dataset.id;
+    li.querySelectorAll('[data-desafio-marca]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const disc = normalizeDisciplina(currentDiario);
+        const valor = btn.dataset.desafioMarca === 'true';
+        if (disc.desafios[id] === valor) delete disc.desafios[id];
+        else disc.desafios[id] = valor;
+        scheduleSave();
+        renderDesafios();
+      });
+    });
+    li.querySelector('[data-desafio-acao="excluir"]')?.addEventListener('click', async () => {
+      const d = desafiosLista.find((x) => x.id === id);
+      if (!d || !confirm(`Excluir o desafio "${d.nome}"? As marcações dos dias deixam de aparecer.`)) return;
+      desafiosLista = desafiosLista.filter((x) => x.id !== id);
+      await saveDesafios();
+      renderDesafios();
+    });
+    li.querySelector('[data-desafio-acao="editar"]')?.addEventListener('click', () => {
+      const d = desafiosLista.find((x) => x.id === id);
+      if (!d) return;
+      desafioEditando = id;
+      document.getElementById('desafioNome').value = d.nome;
+      document.getElementById('desafioDias').value = d.dias;
+      document.getElementById('desafioInicio').value = d.inicio;
+      document.getElementById('desafioSalvar').textContent = 'Salvar alterações';
+      document.getElementById('desafioCancelar').classList.remove('hidden');
+      document.getElementById('desafioNome').focus();
     });
   });
 }
+
+function resetDesafioForm() {
+  desafioEditando = null;
+  document.getElementById('desafioNome').value = '';
+  document.getElementById('desafioDias').value = '';
+  document.getElementById('desafioInicio').value = getDiarioDate(currentDiario) || todayId();
+  document.getElementById('desafioSalvar').textContent = 'Incluir desafio';
+  document.getElementById('desafioCancelar').classList.add('hidden');
+}
+
+async function salvarDesafioForm() {
+  const nome = formatMotivoNome(document.getElementById('desafioNome').value);
+  const dias = Number(document.getElementById('desafioDias').value);
+  const inicio = document.getElementById('desafioInicio').value || todayId();
+  if (!nome) { document.getElementById('desafioNome').focus(); return; }
+  if (!(dias >= 1)) { document.getElementById('desafioDias').focus(); return; }
+  if (desafiosLista === null) desafiosLista = [];
+  if (desafioEditando) {
+    desafiosLista = desafiosLista.map((d) => (d.id === desafioEditando ? normalizeDesafio({ ...d, nome, dias, inicio }) : d));
+  } else {
+    desafiosLista.push(normalizeDesafio({ nome, dias, inicio }));
+  }
+  await saveDesafios();
+  resetDesafioForm();
+  renderDesafios();
+}
+
+// ── Dias de disciplina desde o início ──
+async function renderDiasDisciplina() {
+  const box = document.getElementById('discDiasGrid');
+  if (!box) return;
+  const map = await getDisciplinaMap();
+  const hoje = todayId();
+  const cells = [];
+  let ok = 0;
+  let total = 0;
+  for (let dia = DISCIPLINA_PRIMEIRO_DIA; dia <= hoje; dia = addDaysToDateId(dia, 1)) {
+    const d = map.get(dia) || null;
+    const cumprido = diaDisciplinado(dia, d);
+    const pendenteHoje = dia === hoje && !cumprido && !d?.disciplina?.descumprimento;
+    const aberto = isDiaAberto(dia, d);
+    let cls = cumprido ? 'ok' : pendenteHoje ? 'hoje' : 'no';
+    if (!pendenteHoje) total++;
+    if (cumprido) ok++;
+    let tip;
+    if (!aberto) {
+      const min = d ? normalizeDisciplina(cloneDiario(d)).estudoMin : 0;
+      tip = `Sem pregão · estudo ${min}/${DISCIPLINA_ESTUDO_MIN} min`;
+    } else if (d?.disciplina?.descumprimento) {
+      tip = 'Descumprimento';
+    } else if (d?.disciplina?.status === 'liberado') {
+      tip = 'Liberado';
+    } else {
+      tip = pendenteHoje ? 'Hoje · pendente' : 'Rotina incompleta';
+    }
+    cells.push(`<button type="button" class="dd-cell dd-cell--${cls}${aberto ? '' : ' dd-cell--off'}" data-disc-open="${dia}" title="${discData(dia)} · ${tip}">
+      <span>${discData(dia).split(' ')[0]}</span><b>${dia.slice(8, 10)}/${dia.slice(5, 7)}</b><i>${cumprido ? '✔' : pendenteHoje ? '…' : '✕'}</i>
+    </button>`);
+  }
+  box.innerHTML = cells.join('');
+  const resumo = document.getElementById('discDiasResumo');
+  if (resumo) resumo.textContent = `${ok} de ${total} dia${total === 1 ? '' : 's'} disciplinado${total === 1 ? '' : 's'} desde ${discData(DISCIPLINA_PRIMEIRO_DIA)}${hoje >= DISCIPLINA_PRIMEIRO_DIA && total === 0 ? '' : ''}.`;
+  bindDiscLinks(box);
+}
+
+function initDisciplinaAba() {
+  document.getElementById('disciplinaBarDetalhes')?.addEventListener('click', () => {
+    activateAppTab('disciplina');
+    document.getElementById('tab-disciplina')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+  document.getElementById('desafioSalvar')?.addEventListener('click', salvarDesafioForm);
+  document.getElementById('desafioCancelar')?.addEventListener('click', resetDesafioForm);
+  ['desafioNome', 'desafioDias'].forEach((id) => {
+    document.getElementById(id)?.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); salvarDesafioForm(); } });
+  });
+  const inicio = document.getElementById('desafioInicio');
+  if (inicio && !inicio.value) inicio.value = todayId();
+  loadDesafios();
+}
+
+document.addEventListener('DOMContentLoaded', initDisciplinaAba);
 
 // ── Sequência de dias disciplinados ──
 // Dia disciplinado: pregão liberado sem descumprimento, ou dia sem pregão com estudo ≥ 30 min.
@@ -11676,7 +12005,7 @@ async function calcularSequenciaDisciplina() {
 function textoSequencia(seq) {
   if (!seq.atual) {
     return seq.recorde
-      ? `Sequência zerada. Seu recorde é de ${seq.recorde} dia${seq.recorde > 1 ? 's' : ''} seguidos. Cumpra a rotina de hoje para recomeçar.`
+      ? `Sequência zerada. Seu recorde é de ${seq.recorde} dia${seq.recorde > 1 ? 's seguidos' : ' seguido'}. Cumpra a rotina de hoje para recomeçar.`
       : 'Cumpra a rotina de hoje para iniciar sua sequência de disciplina.';
   }
   const dias = `${seq.atual} dia${seq.atual > 1 ? 's' : ''} seguido${seq.atual > 1 ? 's' : ''}`;
